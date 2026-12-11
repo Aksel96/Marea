@@ -1,0 +1,61 @@
+name: Publicar web
+
+# Publica en GitHub Pages:
+#   /       → página del negocio (web_negocio/)
+#   /app/   → app MARÉA para navegador (Flutter web)
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'web_negocio/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: Compilar app web
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter test
+          flutter build web --release --no-web-resources-cdn \
+            --base-href "/${{ github.event.repository.name }}/app/" \
+            --dart-define=GOOGLE_CLIENT_ID=${{ vars.GOOGLE_CLIENT_ID }}
+
+      - name: Armar sitio
+        run: |
+          mkdir -p sitio
+          cp -r web_negocio/. sitio/
+          cp -r app/build/web sitio/app
+          touch sitio/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sitio
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
