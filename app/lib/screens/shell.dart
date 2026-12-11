@@ -1,0 +1,74 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/movimiento.dart';
+import '../theme.dart';
+import '../widgets/marca.dart';
+import 'ajustes.dart';
+import 'editor.dart';
+import 'inicio.dart';
+import 'movimientos.dart';
+
+class Shell extends StatefulWidget {
+  const Shell({super.key});
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  int _i = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final paginas = [
+      InicioPage(verTodos: () => setState(() => _i = 1)),
+      const MovimientosPage(),
+      const AjustesPage(),
+    ];
+    const destinos = [
+      (Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, 'Inicio'),
+      (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Movimientos'),
+      (Icons.tune_outlined, Icons.tune_rounded, 'Ajustes'),
+    ];
+    final ancho = MediaQuery.sizeOf(context).width;
+    final fab = FloatingActionButton.extended(
+      onPressed: () => abrirEditor(context, tipo: TipoMov.ingreso),
+      backgroundColor: Marea.verde,
+      foregroundColor: Colors.white,
+      elevation: 2,
+      icon: const Icon(Icons.add_rounded),
+      label: const Text('Registrar', style: TextStyle(fontWeight: FontWeight.w700)),
+    );
+    final cuerpo = SafeArea(child: IndexedStack(index: _i, children: paginas));
+
+    if (ancho >= 840) {
+      return Scaffold(
+        floatingActionButton: fab,
+        body: Row(children: [
+          NavigationRail(
+            selectedIndex: _i,
+            onDestinationSelected: (v) => setState(() => _i = v),
+            labelType: NavigationRailLabelType.all,
+            minWidth: 96,
+            leading: const Padding(padding: EdgeInsets.only(top: 20, bottom: 28), child: OlaLogo(size: 44)),
+            destinations: [
+              for (final d in destinos)
+                NavigationRailDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
+            ],
+          ),
+          Expanded(child: cuerpo),
+        ]),
+      );
+    }
+    return Scaffold(
+      floatingActionButton: _i == 2 ? null : fab,
+      body: cuerpo,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _i,
+        onDestinationSelected: (v) => setState(() => _i = v),
+        destinations: [
+          for (final d in destinos) NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
+        ],
+      ),
+    );
+  }
+}

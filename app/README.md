@@ -1,0 +1,99 @@
+# MARÉA · Finanzas para tu negocio (v1)
+
+App en Flutter (Android, iPhone y web) para que pequeños negocios y emprendedores registren
+ventas y gastos desde el teléfono, con sincronización en tiempo real con Google Sheets.
+Herramienta de **MARÍA Finanzas & Negocios**.
+
+## Qué hace esta primera versión
+
+| Pantalla | Qué ofrece |
+|---|---|
+| **Bienvenida** | Conectar con Google Sheets, empezar sólo en el dispositivo o ver un ejemplo con datos ficticios. |
+| **Inicio** | “Te quedó en el mes” (utilidad de caja), lo que entró y salió, comparación con el mes anterior a la misma fecha, lo que te deben y lo que debes, gráfica de 6 meses, gastos por categoría y “Tus números en palabras”. |
+| **Registrar** | Monto grande, “Entró dinero / Salió dinero”, categorías con un toque, cobrado o pendiente, fecha (Hoy/Ayer/otra), forma de pago, cliente o proveedor y notas. |
+| **Movimientos** | Lista por día, búsqueda, filtros (entradas, salidas, pendientes), editar con un toque y deslizar para borrar (con “Deshacer”). |
+| **Ajustes** | Conexión con Google Sheets (abrir hoja, sincronizar, reconectar, desconectar), nombre del negocio y edición de categorías y formas de pago. |
+
+### Cómo funciona la sincronización con Google Sheets
+
+* **Primero sin conexión:** cada cambio se guarda al instante en el teléfono y se envía a la hoja
+  en cuanto hay internet (cola de cambios pendientes).
+* **Tiempo real:** mientras la app está abierta, lee la hoja cada 15 s (`AppConfig.syncInterval`)
+  y al volver a la app. Lo que se escribe directo en la hoja aparece en la app; si un renglón no
+  tiene ID, la app le asigna uno.
+* **Hoja creada automáticamente** en el Drive del usuario, con 3 pestañas:
+  * `Movimientos`: ID, Fecha, Tipo, Concepto, Categoría, Cliente/Proveedor, Método de pago,
+    Estado, Monto, Notas, Actualizado, y columna **Mes** automática. Tiene listas desplegables.
+  * `Resumen`: ingresos cobrados, gastos pagados, utilidad de caja, por cobrar y por pagar por
+    mes, y gastos por categoría (fórmulas vivas).
+  * `Catálogos`: categorías de ingreso, de gasto y formas de pago (editables desde la app o la hoja).
+* También se puede **conectar una hoja existente** pegando su enlace; se agregan las pestañas que falten.
+
+## Ejecutar
+
+```bash
+flutter pub get
+flutter test                      # 8 pruebas, incluida una hoja de Google simulada
+flutter run -d chrome --web-port 7357 \
+  --dart-define=GOOGLE_CLIENT_ID=TU_ID_WEB.apps.googleusercontent.com
+```
+
+Sin `GOOGLE_CLIENT_ID` la app funciona en modo local y de demostración; el botón de Google
+muestra un aviso de configuración pendiente.
+
+## Activar Google Sheets (una sola vez)
+
+1. En [Google Cloud Console](https://console.cloud.google.com/) crea un proyecto y habilita
+   **Google Sheets API**.
+2. **Pantalla de consentimiento OAuth:** tipo *Externo*, nombre “MARÉA”, agrega el alcance
+   `.../auth/spreadsheets`. Mientras esté en modo *Prueba*, agrega como usuarios de prueba los
+   correos de tus primeros clientes (hasta 100). Para abrirla a todo el público, Google pide
+   verificar la app porque el alcance de hojas de cálculo es “sensible”.
+3. **Credenciales → ID de cliente OAuth:**
+   * **Web:** orígenes autorizados `http://localhost:7357` y tu dominio. Pon el ID en
+     `--dart-define=GOOGLE_CLIENT_ID=...` (y opcionalmente en la etiqueta
+     `google-signin-client_id` de `web/index.html`).
+   * **Android:** crea un ID tipo Android con el paquete `mx.marea.marea_finanzas` y la huella
+     SHA-1 de tu llave de firma. Compila con
+     `--dart-define=GOOGLE_SERVER_CLIENT_ID=<ID del cliente Web>`.
+   * **iOS:** crea un ID tipo iOS (bundle `mx.marea.mareaFinanzas`), pásalo en
+     `GOOGLE_CLIENT_ID` y agrega el *reversed client ID* como URL scheme en
+     `ios/Runner/Info.plist` (ver la documentación de `google_sign_in_ios`).
+
+> En el navegador, Google entrega permisos de 1 hora. Al expirar, el indicador muestra
+> “Reconectar” y basta un toque. En Android/iPhone se renueva solo.
+
+## Compilar
+
+```bash
+flutter build web --release --no-web-resources-cdn --dart-define=GOOGLE_CLIENT_ID=...
+flutter build apk --release --dart-define=GOOGLE_SERVER_CLIENT_ID=...
+flutter build ipa --dart-define=GOOGLE_CLIENT_ID=...   # en una Mac con Xcode
+```
+
+## Estructura
+
+```
+lib/
+  config.dart                 marca, IDs de Google, intervalo de sincronización
+  theme.dart                  paleta (verde profundo, salvia, beige, blanco cálido) y Montserrat
+  models/                     Movimiento (↔ renglón de la hoja) y Catálogos
+  services/google_auth.dart   inicio de sesión y permiso de hojas de cálculo
+  services/sheets_service.dart crea, lee y escribe la hoja
+  state/finanzas_store.dart   estado, cola sin conexión, sincronización, cálculos
+  state/demo.dart             datos ficticios de demostración
+  screens/                    bienvenida, inicio, movimientos, editor, ajustes, conectar
+  widgets/                    marca (ola), gráficas, componentes comunes
+test/                         pruebas de modelo y de sincronización con hoja simulada
+```
+
+## Siguientes pasos sugeridos
+
+* Probar la conexión real con Google con 3–5 clientes (usuarios de prueba) antes de publicar.
+* Aviso de privacidad y verificación de la app en Google (alcance sensible).
+* Exportar resumen mensual a PDF para enviar por WhatsApp.
+* Varios negocios por usuario y acceso de “asesora” de sólo lectura.
+* Calculadora de costos y márgenes, y control de inventario (catálogo de productos).
+
+*MARÉA es una herramienta de control administrativo. La “utilidad de caja” es lo efectivamente
+cobrado menos lo efectivamente pagado; no equivale a utilidad contable o fiscal.*

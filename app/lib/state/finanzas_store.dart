@@ -1,0 +1,483 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:googleapis/sheets/v4.dart' show DetailedApiRequestError;
+import 'package:googleapis_auth/googleapis_auth.dart' show AuthClient;
+import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
+
+import '../config.dart';
+import '../models/catalogos.dart';
+import '../models/movimiento.dart';
+import '../services/google_auth.dart';
+import '../services/sheets_service.dart';
+import 'demo.dart';
+
+enum ModoDatos { ninguno, local, sheets }
+
+enum EstadoSync { inactivo, sincronizando, alDia, sinConexion, reconectar, error }
+
+class ResumenMes {
+  double ingresos = 0, gastos = 0, porCobrar = 0, porPagar = 0;
+  int nIngresos = 0, nGastos = 0;
+  final Map<String, double> gastosCat = {};
+  final Map<String, double> ingresosCat = {};
+  double get utilidad => ingresos - gastos;
+  double get margen => ingresos <= 0 ? 0 : utilidad / ingresos;
+  List<MapEntry<String, double>> get gastosOrdenados =>
+      gastosCat.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+}
+
+class _Op {
+  _Op(this.tipo, this.id, [this.mov]);
+  final String tipo; // alta | cambio | baja
+  final String id;
+  final Movimiento? mov;
+  Map<String, dynamic> toJson() => {'t': tipo, 'id': id, if (mov != null) 'm': mov!.toJson()};
+  static _Op fromJson(Map<String, dynamic> j) => _Op(j['t'] as String, j['id'] as String,
+      j['m'] == null ? null : Movimiento.fromJson(j['m'] as Map<String, dynamic>));
+}
+
+/// Estado central: movimientos, catálogos y sincronización con Google Sheets.
+///
+/// Funciona "primero sin conexión": todo cambio se guarda al instante en el
+/// teléfono y se envía a la hoja en cuanto hay conexión. Mientras la app está
+/// abierta se leen los cambios de la hoja cada [AppConfig.syncInterval].
+class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
+  FinanzasStore({GoogleAuth? auth}) : auth = auth ?? GoogleAuth();
+
+  final GoogleAuth auth;
+  late SharedPreferences _p;
+  static const _uuid = Uuid();
+
+  bool cargado = false;
+  ModoDatos modo = ModoDatos.ninguno;
+  String negocio = '';
+  String? hojaId;
+  String hojaTitulo = '';
+  DateTime? ultimaSync;
+  EstadoSync estado = EstadoSync.inactivo;
+  String? error;
+  Catalogos cat = Catalogos.porDefecto();
+  List<Movimiento> _movs = [];
+  List<_Op> _cola = [];
+  DateTime mes = DateTime(DateTime.now().year, DateTime.now().month);
+
+  AuthClient? _client;
+  SheetsService? _sheets;
+  Timer? _timer;
+  bool _ocupado = false;
+  bool _activa = true;
+
+  List<Movimiento> get movimientos => _movs;
+  bool get esDemo => _movs.isNotEmpty && _movs.every((m) => m.demo);
+  bool get conectado => modo == ModoDatos.sheets;
+  int get pendientesDeEnviar => _cola.length;
+
+  // ------------------------------------------------------------------ carga
+
+  Future<void> cargar() async {
+    _p = await SharedPreferences.getInstance();
+    modo = ModoDatos.values.byName(_p.getString('modo') ?? 'ninguno');
+    negocio = _p.getString('negocio') ?? '';
+    hojaId = _p.getString('hojaId');
+    hojaTitulo = _p.getString('hojaTitulo') ?? '';
+    final us = _p.getString('ultimaSync');
+    ultimaSync = us == null ? null : DateTime.tryParse(us);
+    final c = _p.getString('cat');
+    if (c != null) cat = Catalogos.fromJson(jsonDecode(c) as Map<String, dynamic>);
+    final m = _p.getString('movs');
+    if (m != null) {
+      _movs = [for (final j in jsonDecode(m) as List) Movimiento.fromJson(j as Map<String, dynamic>)];
+    }
+    final q = _p.getString('cola');
+    if (q != null) _cola = [for (final j in jsonDecode(q) as List) _Op.fromJson(j as Map<String, dynamic>)];
+    _ordenar();
+    cargado = true;
+    WidgetsBinding.instance.addObserver(this);
+    notifyListeners();
+
+    if (modo == ModoDatos.sheets && hojaId != null) {
+      _client = await auth.silencioso();
+      if (_client == null) {
+        estado = EstadoSync.reconectar;
+        notifyListeners();
+      } else {
+        _sheets = SheetsService(_client!);
+        _iniciarSondeo();
+        unawaited(sincronizar());
+      }
+    }
+  }
+
+  Future<void> _guardar() async {
+    await _p.setString('modo', modo.name);
+    await _p.setString('negocio', negocio);
+    if (hojaId == null) {
+      await _p.remove('hojaId');
+    } else {
+      await _p.setString('hojaId', hojaId!);
+    }
+    await _p.setString('hojaTitulo', hojaTitulo);
+    if (ultimaSync != null) await _p.setString('ultimaSync', ultimaSync!.toIso8601String());
+    await _p.setString('cat', jsonEncode(cat.toJson()));
+    await _p.setString('movs', jsonEncode([for (final m in _movs) m.toJson()]));
+    await _p.setString('cola', jsonEncode([for (final o in _cola) o.toJson()]));
+  }
+
+  void _ordenar() => _movs.sort((a, b) {
+        final c = b.fecha.compareTo(a.fecha);
+        return c != 0 ? c : b.actualizado.compareTo(a.actualizado);
+      });
+
+  // ------------------------------------------------------------ modos
+
+  Future<void> empezarLocal({required String nombre, bool demo = false}) async {
+    negocio = nombre.trim();
+    modo = ModoDatos.local;
+    _movs = demo ? datosDemo() : [];
+    await _guardar();
+    notifyListeners();
+  }
+
+  Future<void> cambiarNegocio(String nombre) async {
+    negocio = nombre.trim();
+    await _guardar();
+    notifyListeners();
+  }
+
+  Future<void> quitarDemo() async {
+    _movs.removeWhere((m) => m.demo);
+    await _guardar();
+    notifyListeners();
+  }
+
+  /// Conecta con Google. Si [urlExistente] viene vacío, crea una hoja nueva.
+  /// Debe llamarse desde un toque del usuario.
+  Future<void> conectarGoogle({String? urlExistente, String? nombre}) async {
+    if (nombre != null && nombre.trim().isNotEmpty) negocio = nombre.trim();
+    _client = await auth.interactivo();
+    final s = _sheets = SheetsService(_client!);
+    estado = EstadoSync.sincronizando;
+    notifyListeners();
+    try {
+      final propios = _movs.where((m) => !m.demo).toList();
+      if (urlExistente != null && urlExistente.trim().isNotEmpty) {
+        final id = SheetsService.idDesdeUrl(urlExistente);
+        if (id == null) throw const FormatException('El enlace no parece de Google Sheets.');
+        hojaTitulo = await s.conectarExistente(id, cat);
+        hojaId = id;
+      } else {
+        final r = await s.crear(negocio, cat);
+        hojaId = r.id;
+        hojaTitulo = r.titulo;
+      }
+      _cola = [for (final m in propios) _Op('alta', m.id, m)];
+      _movs = propios;
+      modo = ModoDatos.sheets;
+      await _guardar();
+      _iniciarSondeo();
+      await sincronizar();
+    } catch (e) {
+      estado = EstadoSync.error;
+      error = _mensaje(e);
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  /// Sólo para pruebas: conecta con un cliente HTTP simulado.
+  @visibleForTesting
+  Future<void> conectarParaPruebas(http.Client cliente, String id) async {
+    _sheets = SheetsService(cliente);
+    hojaId = id;
+    hojaTitulo = 'Prueba';
+    modo = ModoDatos.sheets;
+    await _guardar();
+  }
+
+  Future<void> reconectar() async {
+    _client = await auth.interactivo();
+    _sheets = SheetsService(_client!);
+    estado = EstadoSync.inactivo;
+    _iniciarSondeo();
+    await sincronizar();
+  }
+
+  /// Deja de sincronizar; conserva una copia de los datos en el dispositivo.
+  Future<void> desconectar() async {
+    _timer?.cancel();
+    await auth.salir();
+    _client = null;
+    _sheets = null;
+    modo = ModoDatos.local;
+    hojaId = null;
+    hojaTitulo = '';
+    _cola.clear();
+    estado = EstadoSync.inactivo;
+    await _guardar();
+    notifyListeners();
+  }
+
+  Future<void> borrarTodo() async {
+    _timer?.cancel();
+    if (conectado) await auth.salir();
+    await _p.clear();
+    modo = ModoDatos.ninguno;
+    _movs = [];
+    _cola = [];
+    hojaId = null;
+    hojaTitulo = '';
+    negocio = '';
+    cat = Catalogos.porDefecto();
+    estado = EstadoSync.inactivo;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------ edición
+
+  /// Con prefijo para que Sheets nunca lo convierta en número.
+  String nuevoId() => 'mv-${_uuid.v4().substring(0, 8)}';
+
+  Future<void> guardarMovimiento(Movimiento m) async {
+    final i = _movs.indexWhere((x) => x.id == m.id);
+    if (i >= 0) {
+      _movs[i] = m;
+    } else {
+      _movs.add(m);
+    }
+    _ordenar();
+    if (conectado) _cola.add(_Op(i >= 0 ? 'cambio' : 'alta', m.id, m));
+    await _guardar();
+    notifyListeners();
+    _enviarPronto();
+  }
+
+  Future<Movimiento?> eliminar(String id) async {
+    final i = _movs.indexWhere((x) => x.id == id);
+    if (i < 0) return null;
+    final m = _movs.removeAt(i);
+    if (conectado) _cola.add(_Op('baja', id));
+    await _guardar();
+    notifyListeners();
+    _enviarPronto();
+    return m;
+  }
+
+  Future<void> guardarCatalogos(Catalogos c) async {
+    cat = c;
+    await _guardar();
+    notifyListeners();
+    if (conectado && _sheets != null) {
+      try {
+        await _sheets!.escribirCatalogos(hojaId!, c);
+      } catch (e) {
+        _manejarError(e);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ sincronización
+
+  void _iniciarSondeo() {
+    _timer?.cancel();
+    _timer = Timer.periodic(AppConfig.syncInterval, (_) {
+      if (_activa) sincronizar();
+    });
+  }
+
+  Timer? _debounce;
+  void _enviarPronto() {
+    if (!conectado) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), sincronizar);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _activa = state == AppLifecycleState.resumed;
+    if (_activa && conectado) sincronizar();
+  }
+
+  Future<void> sincronizar() async {
+    if (!conectado || _sheets == null || hojaId == null || _ocupado) return;
+    if (estado == EstadoSync.reconectar) return;
+    _ocupado = true;
+    // Las lecturas periódicas no hacen parpadear el indicador.
+    if (estado != EstadoSync.alDia) {
+      estado = EstadoSync.sincronizando;
+      notifyListeners();
+    }
+    try {
+      await _vaciarCola();
+      final filas = await _sheets!.leerMovimientos(hojaId!);
+      final nuevos = <Movimiento>[];
+      final idsNuevos = <int, String>{};
+      final vistos = <String>{};
+      for (var i = 0; i < filas.length; i++) {
+        final generado = nuevoId();
+        final m = Movimiento.fromRow(filas[i], idSiFalta: generado);
+        if (m == null) continue;
+        if (m.id == generado || vistos.contains(m.id)) {
+          // Renglón capturado directo en la hoja (sin ID) o ID repetido.
+          final fijo = m.id == generado ? m : _conId(m, generado);
+          idsNuevos[i + 2] = fijo.id;
+          nuevos.add(fijo);
+          vistos.add(fijo.id);
+        } else {
+          nuevos.add(m);
+          vistos.add(m.id);
+        }
+      }
+      await _sheets!.escribirIds(hojaId!, idsNuevos);
+      // Cambios hechos mientras leíamos: se respetan y se enviarán en la próxima vuelta.
+      for (final op in _cola) {
+        nuevos.removeWhere((x) => x.id == op.id);
+        if (op.mov != null) nuevos.add(op.mov!);
+      }
+      _movs = nuevos;
+      _ordenar();
+      final c = await _sheets!.leerCatalogos(hojaId!);
+      if (c != null) cat = c;
+      ultimaSync = DateTime.now();
+      estado = EstadoSync.alDia;
+      error = null;
+      await _guardar();
+    } catch (e) {
+      _manejarError(e);
+    } finally {
+      _ocupado = false;
+      notifyListeners();
+    }
+  }
+
+  Movimiento _conId(Movimiento m, String id) => Movimiento(
+        id: id, fecha: m.fecha, tipo: m.tipo, concepto: m.concepto, categoria: m.categoria,
+        contraparte: m.contraparte, metodo: m.metodo, pendiente: m.pendiente,
+        monto: m.monto, notas: m.notas);
+
+  Future<void> _vaciarCola() async {
+    if (_cola.isEmpty) return;
+    final lote = List<_Op>.from(_cola);
+    // Estado final por ID (la última operación manda).
+    final fin = <String, _Op>{};
+    for (final o in lote) {
+      final previo = fin[o.id];
+      if (o.tipo == 'cambio' && previo?.tipo == 'alta') {
+        fin[o.id] = _Op('alta', o.id, o.mov);
+      } else if (o.tipo == 'baja' && previo?.tipo == 'alta') {
+        fin.remove(o.id); // nunca llegó a la hoja
+      } else {
+        fin[o.id] = o;
+      }
+    }
+    final filas = await _sheets!.mapaFilas(hojaId!);
+    final altas = <Movimiento>[];
+    final cambios = <int, Movimiento>{};
+    final bajas = <int>[];
+    for (final o in fin.values) {
+      final fila = filas[o.id];
+      if (o.tipo == 'baja') {
+        if (fila != null) bajas.add(fila);
+      } else if (fila != null) {
+        cambios[fila] = o.mov!;
+      } else {
+        altas.add(o.mov!);
+      }
+    }
+    await _sheets!.actualizar(hojaId!, cambios);
+    await _sheets!.agregar(hojaId!, altas);
+    await _sheets!.borrarFilas(hojaId!, bajas);
+    _cola.removeRange(0, lote.length);
+    await _guardar();
+  }
+
+  void _manejarError(Object e) {
+    if (e is DetailedApiRequestError && e.status == 401) {
+      estado = EstadoSync.reconectar;
+      error = 'Tu sesión de Google expiró. Toca “Reconectar”.';
+    } else if (e is DetailedApiRequestError) {
+      estado = EstadoSync.error;
+      error = _mensaje(e);
+    } else {
+      estado = EstadoSync.sinConexion;
+      error = 'Sin conexión. Tus cambios se guardaron y se enviarán después.';
+    }
+    notifyListeners();
+  }
+
+  String _mensaje(Object e) {
+    if (e is DetailedApiRequestError) {
+      if (e.status == 403) return 'No tienes permiso para editar esa hoja.';
+      if (e.status == 404) return 'No encontramos esa hoja. Revisa el enlace.';
+      return 'Google respondió: ${e.message ?? e.status}';
+    }
+    if (e is FormatException) return e.message;
+    return 'No se pudo conectar. Revisa tu internet e inténtalo de nuevo.';
+  }
+
+  // ------------------------------------------------------------ cálculos
+
+  void moverMes(int delta) {
+    mes = DateTime(mes.year, mes.month + delta);
+    notifyListeners();
+  }
+
+  bool get esMesActual {
+    final h = DateTime.now();
+    return mes.year == h.year && mes.month == h.month;
+  }
+
+  /// Totales del mes. Con [hastaDia] sólo cuenta hasta ese día (comparaciones justas).
+  ResumenMes resumen(DateTime m, {int? hastaDia}) {
+    final r = ResumenMes();
+    for (final x in _movs) {
+      if (x.fecha.year != m.year || x.fecha.month != m.month) continue;
+      if (hastaDia != null && x.fecha.day > hastaDia) continue;
+      if (x.esIngreso) {
+        if (x.pendiente) {
+          r.porCobrar += x.monto;
+        } else {
+          r.ingresos += x.monto;
+          r.nIngresos++;
+          r.ingresosCat.update(x.categoria, (v) => v + x.monto, ifAbsent: () => x.monto);
+        }
+      } else {
+        if (x.pendiente) {
+          r.porPagar += x.monto;
+        } else {
+          r.gastos += x.monto;
+          r.nGastos++;
+          r.gastosCat.update(x.categoria, (v) => v + x.monto, ifAbsent: () => x.monto);
+        }
+      }
+    }
+    return r;
+  }
+
+  /// Pendientes de todos los meses (lo que te deben y lo que debes).
+  ({double cobrar, double pagar, int n}) pendientesTotales() {
+    double c = 0, p = 0;
+    var n = 0;
+    for (final x in _movs.where((x) => x.pendiente)) {
+      n++;
+      x.esIngreso ? c += x.monto : p += x.monto;
+    }
+    return (cobrar: c, pagar: p, n: n);
+  }
+
+  List<({DateTime mes, ResumenMes r})> serie(int meses) => [
+        for (var k = meses - 1; k >= 0; k--)
+          (mes: DateTime(mes.year, mes.month - k), r: resumen(DateTime(mes.year, mes.month - k))),
+      ];
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _debounce?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+}
