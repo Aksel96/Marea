@@ -12,7 +12,7 @@ Herramienta de **MARÍA Finanzas & Negocios**.
 | **Inicio** | “Te quedó en el mes” (utilidad de caja), lo que entró y salió, comparación con el mes anterior a la misma fecha, lo que te deben y lo que debes, gráfica de 6 meses, gastos por categoría y “Tus números en palabras”. |
 | **Registrar** | Monto grande, “Entró dinero / Salió dinero”, categorías con un toque, cobrado o pendiente, fecha (Hoy/Ayer/otra), forma de pago, cliente o proveedor y notas. |
 | **Movimientos** | Lista por día, búsqueda, filtros (entradas, salidas, pendientes), editar con un toque y deslizar para borrar (con “Deshacer”). |
-| **Inventario** | Productos con foto, código de barras (cámara o a mano), talla, color, precio ofertado e historial de compras (fecha, piezas, costo, proveedor) y ventas. Calcula margen, existencias y dinero invertido. Vender registra el ingreso; comprar registra el gasto o lo suma al surtido en curso. Los productos y fotos se guardan sólo en el dispositivo. |
+| **Inventario** | Productos con foto, código de barras (cámara o a mano), talla, color, precio ofertado e historial de compras (fecha, piezas, costo, proveedor) y ventas. Calcula margen, existencias y dinero invertido. Vender registra el ingreso; comprar registra el gasto o lo suma al surtido en curso. Con Google Sheets conectado se respalda en la hoja (las fotos se quedan en el dispositivo). |
 | **Surtir** | “Modo surtir” para cuando sales a comprar mercancía: escribes con cuánto sales, anotas cada compra (monto, qué, cantidad, dónde) y ves en todo momento cuánto te queda o si te pasaste. Al terminar, el total se registra como un gasto en Movimientos (y de ahí a Google Sheets) con el detalle de lo comprado en las notas. Guarda el historial de surtidos. |
 | **Ajustes** | Conexión con Google Sheets (abrir hoja, sincronizar, reconectar, desconectar), nombre del negocio y edición de categorías y formas de pago. |
 
@@ -29,13 +29,19 @@ Herramienta de **MARÍA Finanzas & Negocios**.
   * `Resumen`: ingresos cobrados, gastos pagados, utilidad de caja, por cobrar y por pagar por
     mes, y gastos por categoría (fórmulas vivas).
   * `Catálogos`: categorías de ingreso, de gasto y formas de pago (editables desde la app o la hoja).
+  * `Inventario`: un renglón por producto. Nombre, código, tipo, talla, color, precio y notas se
+    pueden corregir en la hoja; existencia, costos y vendidas los calcula la app.
+  * `Compras y ventas`: un renglón por operación (fecha, piezas, precio, proveedor).
+  * Los productos nuevos se dan de alta en la app. No muevas ni agregues columnas en medio de estas
+    dos pestañas: la app detiene la sincronización del inventario y avisa.
+* **Recuperar en otro teléfono:** conecta con la misma cuenta y elige “Usar una hoja que ya tengo”.
 * También se puede **conectar una hoja existente** pegando su enlace; se agregan las pestañas que falten.
 
 ## Ejecutar
 
 ```bash
 flutter pub get
-flutter test                      # 22 pruebas, incluida una hoja de Google simulada
+flutter test                      # 34 pruebas, incluida una hoja de Google simulada
 flutter run -d chrome --web-port 7357 \
   --dart-define=GOOGLE_CLIENT_ID=TU_ID_WEB.apps.googleusercontent.com
 ```
@@ -55,9 +61,11 @@ muestra un aviso de configuración pendiente.
    * **Web:** orígenes autorizados `http://localhost:7357` y tu dominio. Pon el ID en
      `--dart-define=GOOGLE_CLIENT_ID=...` (y opcionalmente en la etiqueta
      `google-signin-client_id` de `web/index.html`).
-   * **Android:** crea un ID tipo Android con el paquete `mx.marea.marea_finanzas` y la huella
-     SHA-1 de tu llave de firma. Compila con
-     `--dart-define=GOOGLE_SERVER_CLIENT_ID=<ID del cliente Web>`.
+   * **Android:** ejecuta `app/herramientas/crear_firma.ps1` (crea la llave de firma y te guía para
+     guardar los secretos de GitHub `ANDROID_KEYSTORE_BASE64` y `ANDROID_KEYSTORE_PASSWORD`). Con la
+     huella SHA-1 que muestra, crea un ID tipo Android con el paquete `mx.marea.marea_finanzas`.
+     Se compila con `--dart-define=GOOGLE_SERVER_CLIENT_ID=<ID del cliente Web>`; en GitHub ya se
+     toma de la variable `GOOGLE_CLIENT_ID`.
    * **iOS:** crea un ID tipo iOS (bundle `mx.marea.mareaFinanzas`), pásalo en
      `GOOGLE_CLIENT_ID` y agrega el *reversed client ID* como URL scheme en
      `ios/Runner/Info.plist` (ver la documentación de `google_sign_in_ios`).
@@ -82,6 +90,7 @@ lib/
   models/                     Movimiento (↔ renglón de la hoja) y Catálogos
   services/google_auth.dart   inicio de sesión y permiso de hojas de cálculo
   services/sheets_service.dart crea, lee y escribe la hoja
+  services/inventario_sheets.dart  respaldo del inventario y mezcla de cambios
   state/finanzas_store.dart   estado, cola sin conexión, sincronización, cálculos
   state/surtir_store.dart     modo surtir: surtido en curso, compras e historial
   state/demo.dart             datos ficticios de demostración

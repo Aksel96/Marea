@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/catalogos.dart';
 import '../models/movimiento.dart';
+import 'inventario_sheets.dart';
 
 /// Lectura y escritura de la hoja de Google del negocio.
 ///
@@ -10,9 +11,13 @@ import '../models/movimiento.dart';
 ///  • Movimientos: un renglón por ingreso o gasto (A:K) + columna Mes automática (L).
 ///  • Resumen: totales por mes y gastos por categoría con fórmulas vivas.
 ///  • Catálogos: categorías y métodos de pago editables.
+///  • Inventario y Compras y ventas: ver [InventarioSheets].
 class SheetsService {
-  SheetsService(http.Client client) : _api = SheetsApi(client);
+  SheetsService(http.Client client)
+      : _api = SheetsApi(client),
+        inventario = InventarioSheets(client);
   final SheetsApi _api;
+  final InventarioSheets inventario;
 
   static const hojaMov = 'Movimientos';
   static const hojaRes = 'Resumen';

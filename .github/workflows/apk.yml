@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21' # con 17 falla el análisis (lint) de image_picker
 
       - uses: subosito/flutter-action@v2
         with:
@@ -34,18 +34,16 @@ jobs:
       - run: flutter test
 
       # Opcional: firma propia (huella SHA-1 fija, necesaria para Google en Android).
-      # Secretos: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+      # Secretos: ANDROID_KEYSTORE_BASE64 y ANDROID_KEYSTORE_PASSWORD (los prepara app/herramientas/crear_firma.ps1)
       - name: Preparar firma
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$KS" ]; then
             echo "$KS" | base64 -d > android/app/upload.jks
             printf 'storeFile=upload.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-              "$KS_PASS" "$KEY_ALIAS" "$KEY_PASS" > android/key.properties
+              "$KS_PASS" marea "$KS_PASS" > android/key.properties
             echo "Firmando con la llave del proyecto."
           else
             echo "::warning::Sin secretos de firma: el APK se firma con una llave de depuración temporal."
@@ -54,7 +52,7 @@ jobs:
       - name: Compilar
         run: |
           flutter build apk --release \
-            --dart-define=GOOGLE_SERVER_CLIENT_ID=${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+            --dart-define=GOOGLE_SERVER_CLIENT_ID=${{ vars.GOOGLE_CLIENT_ID }}
           VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
           cp build/app/outputs/flutter-apk/app-release.apk "build/MAREA-v${VERSION}.apk"
           echo "APK=app/build/MAREA-v${VERSION}.apk" >> "$GITHUB_ENV"

@@ -126,8 +126,8 @@ class Movimiento {
   static Movimiento? fromRow(List<Object?> r, {required String idSiFalta}) {
     Object? at(int i) => i < r.length ? r[i] : null;
     String str(int i) => (at(i) ?? '').toString().trim();
-    final fecha = _parseFecha(at(1));
-    final monto = _parseNum(at(8));
+    final fecha = parseFecha(at(1));
+    final monto = parseNum(at(8));
     if (fecha == null || monto == null) return null;
     final id = str(0).isEmpty ? idSiFalta : str(0);
     final estado = str(7).toLowerCase();
@@ -152,7 +152,7 @@ class Movimiento {
   static String _iso(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  static double? _parseNum(Object? v) {
+  static double? parseNum(Object? v) {
     if (v is num) return v.toDouble();
     if (v == null) return null;
     final s = v.toString().replaceAll(RegExp(r'[^0-9.,\-]'), '');
@@ -160,7 +160,7 @@ class Movimiento {
     return double.tryParse(s.replaceAll(',', ''));
   }
 
-  static DateTime? _parseFecha(Object? v) {
+  static DateTime? parseFecha(Object? v) {
     if (v is num) {
       final base = DateTime(1899, 12, 30);
       return DateTime(base.year, base.month, base.day + v.floor());

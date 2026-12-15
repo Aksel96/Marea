@@ -1,0 +1,85 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:googleapis_auth/googleapis_auth.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:marea_finanzas/models/movimiento.dart';
+import 'package:marea_finanzas/services/google_auth.dart';
+import 'package:marea_finanzas/state/finanzas_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'hoja_falsa.dart';
+
+/// Google simulado: sólo acepta el permiso [valido].
+class AuthFalsa extends GoogleAuth {
+  AuthFalsa(this.hoja, {this.solo = true});
+  final HojaFalsa hoja;
+  final bool solo;
+  String valido = 'a';
+  bool disponible = true;
+
+  AuthClient cliente(String token) => authenticatedClient(
+        MockClient((r) async => r.headers['Authorization'] == 'Bearer $valido'
+            ? hoja.manejar(r)
+            : http.Response('{}', 401, headers: {'www-authenticate': 'Bearer error="invalid_token"'})),
+        AccessCredentials(
+            AccessToken('Bearer', token, DateTime.now().toUtc().add(const Duration(days: 1))), null, const []),
+      );
+
+  @override
+  bool get renuevaSolo => solo;
+  @override
+  Future<AuthClient?> silencioso() async => disponible ? cliente(valido) : null;
+  @override
+  Future<AuthClient?> renovar({AuthClient? vencido}) => silencioso();
+  @override
+  Future<AuthClient> interactivo() async => cliente(valido);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<(FinanzasStore, AuthFalsa)> abrir({bool solo = true, bool disponible = true}) async {
+    SharedPreferences.setMockInitialValues({'modo': 'sheets', 'hojaId': 'hoja123'});
+    final a = AuthFalsa(HojaFalsa(), solo: solo)..disponible = disponible;
+    final f = FinanzasStore(auth: a);
+    await f.cargar();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    return (f, a);
+  }
+
+  Future<void> registrar(FinanzasStore f) => f.guardarMovimiento(Movimiento(
+      id: f.nuevoId(), fecha: DateTime(2026, 12, 3), tipo: TipoMov.ingreso, concepto: 'Venta', categoria: 'Ventas', monto: 10));
+
+  test('En el teléfono, el permiso vencido se renueva solo', () async {
+    final (f, a) = await abrir();
+    expect(f.estado, EstadoSync.alDia);
+    a.valido = 'b';
+    await registrar(f);
+    await f.sincronizar();
+    expect(f.estado, EstadoSync.alDia);
+    expect(f.pendientesDeEnviar, 0);
+    f.dispose();
+  });
+
+  test('En el navegador pide reconectar y después envía lo pendiente', () async {
+    final (f, a) = await abrir(solo: false);
+    a.valido = 'b';
+    await registrar(f);
+    await f.sincronizar();
+    expect(f.estado, EstadoSync.reconectar);
+    expect(f.pendientesDeEnviar, 1);
+    await f.reconectar();
+    expect(f.estado, EstadoSync.alDia);
+    expect(f.pendientesDeEnviar, 0);
+    f.dispose();
+  });
+
+  test('Abrir el teléfono sin internet se recupera solo al volver', () async {
+    final (f, a) = await abrir(disponible: false);
+    expect(f.estado, EstadoSync.reconectar);
+    a.disponible = true;
+    await f.sincronizar();
+    expect(f.estado, EstadoSync.alDia);
+    f.dispose();
+  });
+}

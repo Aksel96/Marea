@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -8,6 +9,8 @@ import 'package:uuid/uuid.dart';
 import '../models/movimiento.dart';
 import '../models/producto.dart';
 import '../services/fotos/almacen.dart';
+import '../services/inventario_sheets.dart';
+import '../services/sheets_service.dart';
 import 'finanzas_store.dart';
 import 'surtir_store.dart';
 
@@ -32,7 +35,8 @@ class ResumenInventario {
 
 /// Inventario: productos con foto, código de barras, compras (lotes) y ventas.
 ///
-/// Se guarda en el dispositivo. Las ventas y compras pueden registrarse en
+/// Se guarda en el dispositivo y, con Google Sheets conectado, se respalda en
+/// la hoja (todo menos las fotos). Las ventas y compras pueden registrarse en
 /// Movimientos para que cuadren con las finanzas y lleguen a Google Sheets.
 class InventarioStore extends ChangeNotifier {
   InventarioStore(this.finanzas, this.surtir, {FotoAlmacen? fotos}) : fotos = fotos ?? FotoAlmacen() {
@@ -43,6 +47,7 @@ class InventarioStore extends ChangeNotifier {
   final SurtirStore surtir;
   final FotoAlmacen fotos;
   static const _clave = 'inventario';
+  static const _claveBase = 'inventarioBase';
   static const _uuid = Uuid();
 
   /// Días sin compras ni ventas para considerar un producto "estancado".
@@ -50,6 +55,11 @@ class InventarioStore extends ChangeNotifier {
 
   SharedPreferences? _p;
   List<Producto> _productos = [];
+
+  /// Lo que la hoja y este equipo tenían igual en la última sincronización
+  /// (ID → huella), y de qué hoja se trata.
+  String? _baseHoja;
+  Map<String, String> _baseProductos = {}, _baseOperaciones = {};
   final Map<String, Uint8List?> _cacheFotos = {};
 
   List<Producto> get productos => _productos;
@@ -61,11 +71,25 @@ class InventarioStore extends ChangeNotifier {
       _productos = [for (final j in jsonDecode(raw) as List) Producto.fromJson(j as Map<String, dynamic>)];
       _ordenar();
     }
+    final b = _p!.getString(_claveBase);
+    if (b != null) {
+      final j = jsonDecode(b) as Map<String, dynamic>;
+      _baseHoja = j['hoja'] as String?;
+      _baseProductos = Map<String, String>.from(j['p'] as Map);
+      _baseOperaciones = Map<String, String>.from(j['o'] as Map);
+    }
     notifyListeners();
+    // Hasta aquí, para no sincronizar un inventario a medio cargar.
+    finanzas.alSincronizar = _sincronizar;
+    finanzas.solicitarSync();
   }
 
   void _alCambiarFinanzas() {
-    if (finanzas.modo == ModoDatos.ninguno && _productos.isNotEmpty) {
+    if (finanzas.modo != ModoDatos.ninguno) return;
+    _baseHoja = null;
+    _baseProductos = {};
+    _baseOperaciones = {};
+    if (_productos.isNotEmpty) {
       _productos = [];
       _cacheFotos.clear();
       notifyListeners();
@@ -73,9 +97,166 @@ class InventarioStore extends ChangeNotifier {
   }
 
   Future<void> _guardar() async {
+    await _escribirLocal();
+    notifyListeners();
+    finanzas.solicitarSync();
+  }
+
+  Future<void> _escribirLocal() async {
     _p ??= await SharedPreferences.getInstance();
     await _p!.setString(_clave, jsonEncode([for (final p in _productos) p.toJson()]));
-    notifyListeners();
+  }
+
+  // ------------------------------------------------------------ Google Sheets
+
+  /// Mezcla el inventario con el de la hoja y envía lo que falte.
+  Future<void> _sincronizar(SheetsService sheets, String hojaId) async {
+    const tp = FilasInventario.productos, to = FilasInventario.operaciones;
+    bool vigente() => finanzas.conectado && finanzas.hojaId == hojaId;
+
+    final leido = await sheets.inventario.leer(hojaId);
+    if (!vigente()) return;
+
+    // --- Desde aquí y hasta escribir no hay esperas: nadie cambia nada en medio.
+    final (hojaP, filasP, malosP) = _indexar(leido[0], (r) {
+      final p = FilasInventario.aProducto(r);
+      return p == null ? null : FilasInventario.deProducto(p);
+    });
+    final (hojaO, filasO, malosO) = _indexar(leido[1], (r) {
+      final o = FilasInventario.aOperacion(r);
+      if (o == null) return null;
+      final p = Producto(id: o.producto, nombre: '', precioVenta: 0);
+      return o.lote != null ? FilasInventario.deLote(p, o.lote!) : FilasInventario.deVenta(p, o.venta!);
+    });
+
+    var baseP = _baseHoja == hojaId ? _baseProductos : const <String, String>{};
+    var baseO = _baseHoja == hojaId ? _baseOperaciones : const <String, String>{};
+    // Una pestaña vaciada de golpe parece un accidente, no una baja: se repone.
+    if (filasP.isEmpty) {
+      baseP = const {};
+      baseO = const {};
+    } else if (filasO.isEmpty && baseO.length >= 5) {
+      baseO = const {};
+    }
+
+    final mp = mezclar(tp, local: _filasProductos(), hoja: hojaP, base: baseP, invalidos: malosP);
+    final mo = mezclar(to, local: _filasOperaciones(), hoja: hojaO, base: baseO, invalidos: malosO)
+      ..removeWhere((_, r) => !mp.containsKey(r[1]));
+    final cambioLocal = _aplicar(mp, mo);
+
+    final finalP = _filasProductos(), finalO = _filasOperaciones();
+    final cambios = [
+      _cambios(tp, finalP, leido[0], filasP, hojaP),
+      _cambios(to, finalO, leido[1], filasO, hojaO),
+    ];
+    final nuevaP = {for (final e in finalP.entries) e.key: FilasInventario.huella(tp, e.value)};
+    final nuevaO = {for (final e in finalO.entries) e.key: FilasInventario.huella(to, e.value)};
+
+    if (cambioLocal) {
+      await _escribirLocal();
+      notifyListeners();
+    }
+    if (cambios.any((c) => !c.vacio)) await sheets.inventario.escribir(hojaId, cambios);
+    if (!vigente()) return;
+    if (_baseHoja == hojaId && mapEquals(nuevaP, _baseProductos) && mapEquals(nuevaO, _baseOperaciones)) return;
+    _baseHoja = hojaId;
+    _baseProductos = nuevaP;
+    _baseOperaciones = nuevaO;
+    await _p!.setString(_claveBase, jsonEncode({'hoja': hojaId, 'p': nuevaP, 'o': nuevaO}));
+  }
+
+  Map<String, Fila> _filasProductos() => {for (final p in _productos) p.id: FilasInventario.deProducto(p)};
+
+  Map<String, Fila> _filasOperaciones() => {
+        for (final p in _productos) ...{
+          for (final l in p.lotes) l.id: FilasInventario.deLote(p, l),
+          for (final v in p.ventas) v.id: FilasInventario.deVenta(p, v),
+        }
+      };
+
+  /// Renglones válidos por ID, número de fila de cada ID y los IDs ilegibles.
+  static (Map<String, Fila>, Map<String, int>, Set<String>) _indexar(
+      List<Fila> filas, Fila? Function(Fila) normalizar) {
+    final validos = <String, Fila>{};
+    final numero = <String, int>{};
+    final malos = <String>{};
+    for (var i = 0; i < filas.length; i++) {
+      final id = FilasInventario.texto(filas[i], 0);
+      if (id.isEmpty || numero.containsKey(id)) continue;
+      numero[id] = i + 2;
+      final n = normalizar(filas[i]);
+      n == null ? malos.add(id) : validos[id] = n;
+    }
+    return (validos, numero, malos);
+  }
+
+  static CambiosPestana _cambios(Pestana t, Map<String, Fila> finales, List<Fila> crudas,
+      Map<String, int> numero, Map<String, Fila> validos) {
+    final c = CambiosPestana();
+    for (final e in finales.entries) {
+      final n = numero[e.key];
+      if (n == null) {
+        c.agregar.add(e.value);
+      } else if (!FilasInventario.iguales(t, e.value, crudas[n - 2])) {
+        c.actualizar[n] = e.value;
+      }
+    }
+    for (final id in validos.keys) {
+      if (!finales.containsKey(id)) c.borrar.add(numero[id]!);
+    }
+    return c;
+  }
+
+  /// Deja el inventario como la mezcla. Devuelve true si algo cambió.
+  bool _aplicar(Map<String, Fila> prods, Map<String, Fila> ops) {
+    const tp = FilasInventario.productos, to = FilasInventario.operaciones;
+    String foto(Map<String, Fila> p, Map<String, Fila> o) => [
+          for (final id in p.keys.toList()..sort()) FilasInventario.huella(tp, p[id]!),
+          for (final id in o.keys.toList()..sort()) FilasInventario.huella(to, o[id]!),
+        ].join('\n');
+    if (foto(prods, ops) == foto(_filasProductos(), _filasOperaciones())) return false;
+
+    // Se actualizan los mismos objetos porque las pantallas abiertas los usan.
+    final lotes = {for (final p in _productos) for (final l in p.lotes) l.id: l};
+    final ventas = {for (final p in _productos) for (final v in p.ventas) v.id: v};
+    final previas = _filasOperaciones();
+    final actuales = {for (final p in _productos) p.id: p};
+    _productos = [
+      for (final e in prods.entries)
+        () {
+          final n = FilasInventario.aProducto(e.value);
+          final p = actuales[e.key];
+          if (p == null) return n!;
+          if (n == null) return p;
+          return p
+            ..nombre = n.nombre
+            ..codigo = n.codigo
+            ..categoria = n.categoria
+            ..talla = n.talla
+            ..color = n.color
+            ..precioVenta = n.precioVenta
+            ..notas = n.notas;
+        }(),
+    ];
+    final porId = {for (final p in _productos) p.id: p};
+    for (final p in _productos) {
+      p.lotes.clear();
+      p.ventas.clear();
+    }
+    for (final e in ops.entries) {
+      final o = FilasInventario.aOperacion(e.value);
+      final p = porId[e.value[1]];
+      if (p == null) continue;
+      // Lo que no cambió conserva su objeto original (con segundos exactos).
+      final previa = previas[e.key];
+      final igual = previa != null && FilasInventario.huella(to, previa) == FilasInventario.huella(to, e.value);
+      final l = igual ? lotes[e.key] : o?.lote;
+      final v = igual ? ventas[e.key] : o?.venta;
+      if (l != null) p.lotes.add(l);
+      if (v != null) p.ventas.add(v);
+    }
+    _ordenar();
+    return true;
   }
 
   void _ordenar() => _productos.sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
@@ -349,6 +530,7 @@ class InventarioStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    finanzas.alSincronizar = null;
     finanzas.removeListener(_alCambiarFinanzas);
     super.dispose();
   }

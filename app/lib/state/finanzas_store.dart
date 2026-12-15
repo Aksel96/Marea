@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:googleapis/sheets/v4.dart' show DetailedApiRequestError;
-import 'package:googleapis_auth/googleapis_auth.dart' show AuthClient;
+import 'package:googleapis_auth/googleapis_auth.dart' show AccessDeniedException, AuthClient;
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -71,6 +71,10 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
   bool _ocupado = false;
   bool _activa = true;
 
+  /// Se llama en cada sincronización, después de los movimientos; lo usa el
+  /// inventario para respaldarse en la misma hoja.
+  Future<void> Function(SheetsService hoja, String hojaId)? alSincronizar;
+
   List<Movimiento> get movimientos => _movs;
   bool get esDemo => _movs.isNotEmpty && _movs.every((m) => m.demo);
   bool get conectado => modo == ModoDatos.sheets;
@@ -104,6 +108,7 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
       if (_client == null) {
         estado = EstadoSync.reconectar;
         notifyListeners();
+        if (auth.renuevaSolo) _iniciarSondeo(); // quizá sólo falta internet
       } else {
         _sheets = SheetsService(_client!);
         _iniciarSondeo();
@@ -158,7 +163,14 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
   /// Debe llamarse desde un toque del usuario.
   Future<void> conectarGoogle({String? urlExistente, String? nombre}) async {
     if (nombre != null && nombre.trim().isNotEmpty) negocio = nombre.trim();
-    _client = await auth.interactivo();
+    error = null;
+    try {
+      _client = await auth.interactivo();
+    } catch (e) {
+      error = GoogleAuth.explicar(e);
+      notifyListeners();
+      rethrow;
+    }
     final s = _sheets = SheetsService(_client!);
     estado = EstadoSync.sincronizando;
     notifyListeners();
@@ -199,7 +211,14 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> reconectar() async {
-    _client = await auth.interactivo();
+    try {
+      _client = await auth.interactivo();
+    } catch (e) {
+      error = GoogleAuth.explicar(e) ?? _mensaje(e);
+      notifyListeners();
+      return;
+    }
+    error = null;
     _sheets = SheetsService(_client!);
     estado = EstadoSync.inactivo;
     _iniciarSondeo();
@@ -288,6 +307,9 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
     });
   }
 
+  /// Pide sincronizar en un momento (si hay una hoja conectada).
+  void solicitarSync() => _enviarPronto();
+
   Timer? _debounce;
   void _enviarPronto() {
     if (!conectado) return;
@@ -302,8 +324,16 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> sincronizar() async {
-    if (!conectado || _sheets == null || hojaId == null || _ocupado) return;
-    if (estado == EstadoSync.reconectar) return;
+    if (!conectado || hojaId == null || _ocupado) return;
+    if (estado == EstadoSync.reconectar) {
+      if (!auth.renuevaSolo) return;
+      _ocupado = true;
+      final listo = await _renovar();
+      _ocupado = false;
+      if (!listo || !conectado) return;
+      estado = EstadoSync.inactivo;
+    }
+    if (_sheets == null) return;
     _ocupado = true;
     // Las lecturas periódicas no hacen parpadear el indicador.
     if (estado != EstadoSync.alDia) {
@@ -311,36 +341,13 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
     }
     try {
-      await _vaciarCola();
-      final filas = await _sheets!.leerMovimientos(hojaId!);
-      final nuevos = <Movimiento>[];
-      final idsNuevos = <int, String>{};
-      final vistos = <String>{};
-      for (var i = 0; i < filas.length; i++) {
-        final generado = nuevoId();
-        final m = Movimiento.fromRow(filas[i], idSiFalta: generado);
-        if (m == null) continue;
-        if (m.id == generado || vistos.contains(m.id)) {
-          // Renglón capturado directo en la hoja (sin ID) o ID repetido.
-          final fijo = m.id == generado ? m : _conId(m, generado);
-          idsNuevos[i + 2] = fijo.id;
-          nuevos.add(fijo);
-          vistos.add(fijo.id);
-        } else {
-          nuevos.add(m);
-          vistos.add(m.id);
-        }
+      try {
+        await _vuelta();
+      } catch (e) {
+        // El permiso dura 1 hora: donde se puede, se renueva y se sigue.
+        if (!_permisoVencido(e) || !auth.renuevaSolo || !await _renovar()) rethrow;
+        await _vuelta();
       }
-      await _sheets!.escribirIds(hojaId!, idsNuevos);
-      // Cambios hechos mientras leíamos: se respetan y se enviarán en la próxima vuelta.
-      for (final op in _cola) {
-        nuevos.removeWhere((x) => x.id == op.id);
-        if (op.mov != null) nuevos.add(op.mov!);
-      }
-      _movs = nuevos;
-      _ordenar();
-      final c = await _sheets!.leerCatalogos(hojaId!);
-      if (c != null) cat = c;
       ultimaSync = DateTime.now();
       estado = EstadoSync.alDia;
       error = null;
@@ -351,6 +358,53 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
       _ocupado = false;
       notifyListeners();
     }
+  }
+
+  static bool _permisoVencido(Object e) =>
+      e is AccessDeniedException || (e is DetailedApiRequestError && e.status == 401);
+
+  Future<bool> _renovar() async {
+    final c = await auth.renovar(vencido: _client);
+    if (c == null || !conectado) return false;
+    _client = c;
+    _sheets = SheetsService(c);
+    return true;
+  }
+
+  /// Una sincronización completa: envía lo pendiente y lee la hoja.
+  Future<void> _vuelta() async {
+    await _vaciarCola();
+    final filas = await _sheets!.leerMovimientos(hojaId!);
+    final nuevos = <Movimiento>[];
+    final idsNuevos = <int, String>{};
+    final vistos = <String>{};
+    for (var i = 0; i < filas.length; i++) {
+      final generado = nuevoId();
+      final m = Movimiento.fromRow(filas[i], idSiFalta: generado);
+      if (m == null) continue;
+      if (m.id == generado || vistos.contains(m.id)) {
+        // Renglón capturado directo en la hoja (sin ID) o ID repetido.
+        final fijo = m.id == generado ? m : _conId(m, generado);
+        idsNuevos[i + 2] = fijo.id;
+        nuevos.add(fijo);
+        vistos.add(fijo.id);
+      } else {
+        nuevos.add(m);
+        vistos.add(m.id);
+      }
+    }
+    await _sheets!.escribirIds(hojaId!, idsNuevos);
+    // Cambios hechos mientras leíamos: se respetan y se enviarán en la próxima vuelta.
+    for (final op in _cola) {
+      nuevos.removeWhere((x) => x.id == op.id);
+      if (op.mov != null) nuevos.add(op.mov!);
+    }
+    _movs = nuevos;
+    _ordenar();
+    final c = await _sheets!.leerCatalogos(hojaId!);
+    if (c != null) cat = c;
+    await _guardar();
+    await alSincronizar?.call(_sheets!, hojaId!);
   }
 
   Movimiento _conId(Movimiento m, String id) => Movimiento(
@@ -395,12 +449,15 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _manejarError(Object e) {
-    if (e is DetailedApiRequestError && e.status == 401) {
+    if (_permisoVencido(e)) {
       estado = EstadoSync.reconectar;
       error = 'Tu sesión de Google expiró. Toca “Reconectar”.';
     } else if (e is DetailedApiRequestError) {
       estado = EstadoSync.error;
       error = _mensaje(e);
+    } else if (e is FormatException) {
+      estado = EstadoSync.error;
+      error = e.message;
     } else {
       estado = EstadoSync.sinConexion;
       error = 'Sin conexión. Tus cambios se guardaron y se enviarán después.';
@@ -414,6 +471,7 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
       if (e.status == 404) return 'No encontramos esa hoja. Revisa el enlace.';
       return 'Google respondió: ${e.message ?? e.status}';
     }
+    if (e is AccessDeniedException) return 'Google no dio permiso para tus hojas. Inténtalo de nuevo y toca “Permitir”.';
     if (e is FormatException) return e.message;
     return 'No se pudo conectar. Revisa tu internet e inténtalo de nuevo.';
   }

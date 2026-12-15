@@ -92,6 +92,7 @@ class _InventarioPageState extends State<InventarioPage> {
                     icon: const Icon(Icons.qr_code_scanner_rounded),
                   ),
                 ]),
+                const Align(alignment: Alignment.centerLeft, child: ChipSync()),
                 const SizedBox(height: 12),
                 if (inv.productos.isNotEmpty) ...[
                   _Resumen(r: r),

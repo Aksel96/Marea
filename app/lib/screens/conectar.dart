@@ -30,6 +30,12 @@ class _ConectarState extends State<_Conectar> {
   final _url = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    context.read<FinanzasStore>().auth.preparar();
+  }
+
+  @override
   void dispose() {
     _url.dispose();
     super.dispose();
@@ -45,6 +51,7 @@ class _ConectarState extends State<_Conectar> {
       await s.conectarGoogle(urlExistente: _existente ? _url.text : null, nombre: widget.nombre);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _trabajando = false;
         _error = s.error ?? 'No se completó la conexión con Google. Inténtalo de nuevo.';
