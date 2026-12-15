@@ -7,6 +7,7 @@ import 'ajustes.dart';
 import 'editor.dart';
 import 'inicio.dart';
 import 'movimientos.dart';
+import 'surtir.dart';
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -20,13 +21,15 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final paginas = [
-      InicioPage(verTodos: () => setState(() => _i = 1)),
+      InicioPage(verTodos: () => setState(() => _i = 1), irSurtir: () => setState(() => _i = 2)),
       const MovimientosPage(),
+      const SurtirPage(),
       const AjustesPage(),
     ];
     const destinos = [
       (Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, 'Inicio'),
       (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Movimientos'),
+      (Icons.shopping_cart_outlined, Icons.shopping_cart_rounded, 'Surtir'),
       (Icons.tune_outlined, Icons.tune_rounded, 'Ajustes'),
     ];
     final ancho = MediaQuery.sizeOf(context).width;
@@ -42,7 +45,7 @@ class _ShellState extends State<Shell> {
 
     if (ancho >= 840) {
       return Scaffold(
-        floatingActionButton: fab,
+        floatingActionButton: _i >= 2 ? null : fab,
         body: Row(children: [
           NavigationRail(
             selectedIndex: _i,
@@ -60,7 +63,7 @@ class _ShellState extends State<Shell> {
       );
     }
     return Scaffold(
-      floatingActionButton: _i == 2 ? null : fab,
+      floatingActionButton: _i >= 2 ? null : fab,
       body: cuerpo,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _i,

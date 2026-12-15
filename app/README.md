@@ -12,6 +12,7 @@ Herramienta de **MARÍA Finanzas & Negocios**.
 | **Inicio** | “Te quedó en el mes” (utilidad de caja), lo que entró y salió, comparación con el mes anterior a la misma fecha, lo que te deben y lo que debes, gráfica de 6 meses, gastos por categoría y “Tus números en palabras”. |
 | **Registrar** | Monto grande, “Entró dinero / Salió dinero”, categorías con un toque, cobrado o pendiente, fecha (Hoy/Ayer/otra), forma de pago, cliente o proveedor y notas. |
 | **Movimientos** | Lista por día, búsqueda, filtros (entradas, salidas, pendientes), editar con un toque y deslizar para borrar (con “Deshacer”). |
+| **Surtir** | “Modo surtir” para cuando sales a comprar mercancía: escribes con cuánto sales, anotas cada compra (monto, qué, cantidad, dónde) y ves en todo momento cuánto te queda o si te pasaste. Al terminar, el total se registra como un gasto en Movimientos (y de ahí a Google Sheets) con el detalle de lo comprado en las notas. Guarda el historial de surtidos. |
 | **Ajustes** | Conexión con Google Sheets (abrir hoja, sincronizar, reconectar, desconectar), nombre del negocio y edición de categorías y formas de pago. |
 
 ### Cómo funciona la sincronización con Google Sheets
@@ -33,7 +34,7 @@ Herramienta de **MARÍA Finanzas & Negocios**.
 
 ```bash
 flutter pub get
-flutter test                      # 8 pruebas, incluida una hoja de Google simulada
+flutter test                      # 14 pruebas, incluida una hoja de Google simulada
 flutter run -d chrome --web-port 7357 \
   --dart-define=GOOGLE_CLIENT_ID=TU_ID_WEB.apps.googleusercontent.com
 ```
@@ -81,8 +82,9 @@ lib/
   services/google_auth.dart   inicio de sesión y permiso de hojas de cálculo
   services/sheets_service.dart crea, lee y escribe la hoja
   state/finanzas_store.dart   estado, cola sin conexión, sincronización, cálculos
+  state/surtir_store.dart     modo surtir: surtido en curso, compras e historial
   state/demo.dart             datos ficticios de demostración
-  screens/                    bienvenida, inicio, movimientos, editor, ajustes, conectar
+  screens/                    bienvenida, inicio, movimientos, surtir, editor, ajustes, conectar
   widgets/                    marca (ola), gráficas, componentes comunes
 test/                         pruebas de modelo y de sincronización con hoja simulada
 ```

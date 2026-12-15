@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/movimiento.dart';
 import '../state/finanzas_store.dart';
+import '../state/surtir_store.dart';
 import '../theme.dart';
 import '../utils/format.dart';
 import '../widgets/comunes.dart';
@@ -10,8 +11,9 @@ import '../widgets/graficas.dart';
 import 'editor.dart';
 
 class InicioPage extends StatelessWidget {
-  const InicioPage({super.key, required this.verTodos});
+  const InicioPage({super.key, required this.verTodos, required this.irSurtir});
   final VoidCallback verTodos;
+  final VoidCallback irSurtir;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +34,8 @@ class InicioPage extends StatelessWidget {
       _Hero(r: r, anterior: anterior),
       const SizedBox(height: 14),
       const _AccionesRapidas(),
+      const SizedBox(height: 12),
+      _BotonSurtir(onTap: irSurtir),
       const SizedBox(height: 14),
       Row(children: [
         Expanded(
@@ -339,6 +343,54 @@ class _BotonGrande extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Acceso al "Modo surtir"; si hay un surtido en curso, muestra cuánto queda.
+class _BotonSurtir extends StatelessWidget {
+  const _BotonSurtir({required this.onTap});
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<SurtirStore>().actual;
+    final activo = s != null;
+    final subtitulo = !activo
+        ? 'Lleva la cuenta cuando sales a comprar mercancía'
+        : (s.excedido
+            ? 'En curso · te pasaste por ${dinero(-s.restante)}'
+            : 'En curso · te quedan ${dinero(s.restante)}');
+    return Material(
+      color: activo ? Marea.verde : Marea.beige,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        key: const Key('ir-surtir'),
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
+          child: Row(children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                  color: activo ? Marea.salvia : Marea.verde, borderRadius: BorderRadius.circular(10)),
+              child: const Icon(Icons.shopping_cart_rounded, color: Colors.white, size: 20),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Modo surtir',
+                    style: TextStyle(
+                        color: activo ? Colors.white : Marea.verde, fontWeight: FontWeight.w700, fontSize: 14.5)),
+                const SizedBox(height: 2),
+                Text(subtitulo,
+                    style: TextStyle(color: activo ? Colors.white70 : Marea.gris, fontSize: 12.5)),
+              ]),
+            ),
+            Icon(Icons.chevron_right_rounded, color: activo ? Colors.white : Marea.verde),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 class _MiniKpi extends StatelessWidget {
