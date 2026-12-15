@@ -12,6 +12,7 @@ import '../config.dart';
 import '../models/catalogos.dart';
 import '../models/movimiento.dart';
 import '../services/google_auth.dart';
+import '../services/google_redireccion.dart';
 import '../services/sheets_service.dart';
 import 'demo.dart';
 
@@ -103,6 +104,8 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     notifyListeners();
 
+    final regreso = auth.regreso();
+    if (regreso != null && await _volverDeGoogle(regreso)) return;
     if (modo == ModoDatos.sheets && hojaId != null) {
       _client = await auth.silencioso();
       if (_client == null) {
@@ -159,18 +162,52 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// Aviso para mostrar una vez, cuando ya no está abierta la pantalla de conectar.
+  String? aviso;
+
+  /// Sigue con lo que el usuario hacía antes de ir a Google (en el navegador).
+  /// Devuelve false si hay que abrir la app como siempre.
+  Future<bool> _volverDeGoogle(RespuestaGoogle r) async {
+    final client = r.error == null ? await auth.silencioso() : null;
+    if (client == null) {
+      aviso = r.error ?? 'No se completó la conexión con Google. Inténtalo de nuevo.';
+      notifyListeners();
+      return false;
+    }
+    if (r.pendiente['accion'] != 'conectar') return false; // reconectar: ya hay permiso
+    try {
+      await _conectarCon(client,
+          urlExistente: r.pendiente['url'] as String?, nombre: r.pendiente['nombre'] as String?);
+      aviso = 'Listo: tu negocio ya está conectado a Google Sheets.';
+    } catch (_) {
+      aviso = error;
+    }
+    notifyListeners();
+    return true;
+  }
+
   /// Conecta con Google. Si [urlExistente] viene vacío, crea una hoja nueva.
   /// Debe llamarse desde un toque del usuario.
   Future<void> conectarGoogle({String? urlExistente, String? nombre}) async {
-    if (nombre != null && nombre.trim().isNotEmpty) negocio = nombre.trim();
     error = null;
+    final AuthClient client;
     try {
-      _client = await auth.interactivo();
+      if (urlExistente != null && SheetsService.idDesdeUrl(urlExistente) == null) {
+        throw const ErrorConexion('El enlace no parece de Google Sheets.');
+      }
+      client = await auth.interactivo(
+          pendiente: {'accion': 'conectar', 'url': urlExistente, 'nombre': nombre});
     } catch (e) {
       error = GoogleAuth.explicar(e);
       notifyListeners();
       rethrow;
     }
+    await _conectarCon(client, urlExistente: urlExistente, nombre: nombre);
+  }
+
+  Future<void> _conectarCon(AuthClient client, {String? urlExistente, String? nombre}) async {
+    if (nombre != null && nombre.trim().isNotEmpty) negocio = nombre.trim();
+    _client = client;
     final s = _sheets = SheetsService(_client!);
     estado = EstadoSync.sincronizando;
     notifyListeners();
@@ -212,7 +249,7 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> reconectar() async {
     try {
-      _client = await auth.interactivo();
+      _client = await auth.interactivo(pendiente: {'accion': 'reconectar'});
     } catch (e) {
       error = GoogleAuth.explicar(e) ?? _mensaje(e);
       notifyListeners();

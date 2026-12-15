@@ -41,7 +41,7 @@ Herramienta de **MARÍA Finanzas & Negocios**.
 
 ```bash
 flutter pub get
-flutter test                      # 34 pruebas, incluida una hoja de Google simulada
+flutter test                      # 36 pruebas, incluida una hoja de Google simulada
 flutter run -d chrome --web-port 7357 \
   --dart-define=GOOGLE_CLIENT_ID=TU_ID_WEB.apps.googleusercontent.com
 ```
@@ -58,7 +58,8 @@ muestra un aviso de configuración pendiente.
    correos de tus primeros clientes (hasta 100). Para abrirla a todo el público, Google pide
    verificar la app porque el alcance de hojas de cálculo es “sensible”.
 3. **Credenciales → ID de cliente OAuth:**
-   * **Web:** orígenes autorizados `http://localhost:7357` y tu dominio. Pon el ID en
+   * **Web:** URIs de redireccionamiento autorizadas `http://localhost:7357/` y
+     `https://aksel96.github.io/Marea/app/` (con la diagonal final), y esos dominios como orígenes. Pon el ID en
      `--dart-define=GOOGLE_CLIENT_ID=...` (y opcionalmente en la etiqueta
      `google-signin-client_id` de `web/index.html`).
    * **Android:** ejecuta `app/herramientas/crear_firma.ps1` (crea la llave de firma y te guía para

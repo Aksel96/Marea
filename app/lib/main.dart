@@ -54,6 +54,15 @@ class _Raiz extends StatelessWidget {
     if (!s.cargado) {
       return const Scaffold(body: Center(child: OlaLogo(size: 64)));
     }
+    final aviso = s.aviso;
+    if (aviso != null) {
+      s.aviso = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(aviso), duration: const Duration(seconds: 6)));
+      });
+    }
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 300),
       child: s.modo == ModoDatos.ninguno ? const BienvenidaPage() : const Shell(),

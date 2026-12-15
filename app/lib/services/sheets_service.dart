@@ -87,7 +87,7 @@ class SheetsService {
       if (movimientos) ...[
         ValueRange(range: _r(hojaMov, 'A1:K1'), values: [Movimiento.encabezados]),
         ValueRange(range: _r(hojaMov, 'L1'), values: [
-          ['={"Mes";ARRAYFORMULA(IF(B2:B="","",TEXT(B2:B,"yyyy-mm")))}']
+          ['=ARRAYFORMULA(IF(ROW(B:B)=1,"Mes",IF(B:B="","",TEXT(B:B,"yyyy-mm"))))']
         ]),
       ],
       if (catalogos) ..._rangosCatalogos(cat),
@@ -97,14 +97,14 @@ class SheetsService {
           ['Se actualiza solo con lo que registras en la app o en la pestaña Movimientos.', '', '', '', '', '', '', '', ''],
           ['Mes', 'Ingresos cobrados', 'Gastos pagados', 'Utilidad de caja', 'Por cobrar', 'Por pagar', '', '', ''],
           [
-            '=IFERROR(SORT(UNIQUE(FILTER(Movimientos!L2:L,Movimientos!L2:L<>"")),1,FALSE),"")',
+            '=IFERROR(SORT(UNIQUE(FILTER(Movimientos!L:L,Movimientos!L:L<>"",Movimientos!L:L<>"Mes")),1,FALSE),"")',
             _mapSuma('Ingreso', 'Cobrado'),
             _mapSuma('Gasto', 'Pagado'),
             '=MAP(A4:A,B4:B,C4:C,LAMBDA(m,i,g,IF(m="","",i-g)))',
             _mapSuma('Ingreso', 'Pendiente'),
             _mapSuma('Gasto', 'Pendiente'),
             '',
-            '=IFERROR(QUERY(Movimientos!A1:L,"select E, sum(I) where C=\'Gasto\' and H=\'Pagado\' group by E order by sum(I) desc label E \'Categoría\', sum(I) \'Total\'",1),"Sin gastos aún")',
+            '=IFERROR(QUERY(Movimientos!A:L,"select E, sum(I) where C=\'Gasto\' and H=\'Pagado\' group by E order by sum(I) desc label E \'Categoría\', sum(I) \'Total\'",1),"Sin gastos aún")',
             '',
           ],
         ]),
@@ -281,7 +281,8 @@ class SheetsService {
       id,
       _r(hojaMov, 'A1:K1'),
       valueInputOption: 'USER_ENTERED',
-      insertDataOption: 'INSERT_ROWS',
+      // INSERT_ROWS copia el estilo del encabezado y recorre las fórmulas.
+      insertDataOption: 'OVERWRITE',
     );
   }
 

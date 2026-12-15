@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:marea_finanzas/models/movimiento.dart';
 import 'package:marea_finanzas/services/google_auth.dart';
+import 'package:marea_finanzas/services/google_redireccion.dart';
 import 'package:marea_finanzas/state/finanzas_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -32,7 +33,7 @@ class AuthFalsa extends GoogleAuth {
   @override
   Future<AuthClient?> renovar({AuthClient? vencido}) => silencioso();
   @override
-  Future<AuthClient> interactivo() async => cliente(valido);
+  Future<AuthClient> interactivo({Map<String, dynamic> pendiente = const {}}) async => cliente(valido);
 }
 
 void main() {
@@ -72,6 +73,28 @@ void main() {
     expect(f.estado, EstadoSync.alDia);
     expect(f.pendientesDeEnviar, 0);
     f.dispose();
+  });
+
+  test('La respuesta de Google sólo se acepta si esta pestaña la pidió', () {
+    const permiso = 'https://www.googleapis.com/auth/spreadsheets';
+    const guardado = '{"estado":"abc","pendiente":{"accion":"conectar"}}';
+    RespuestaGoogle? leer(String f, [String? g = guardado]) => RespuestaGoogle.leer(f, g, [permiso]);
+    final scope = Uri.encodeQueryComponent(permiso);
+    final ok = leer('state=abc&access_token=t1&expires_in=3599&scope=$scope')!;
+    expect(ok.token, 't1');
+    expect(ok.pendiente['accion'], 'conectar');
+    expect(leer('state=otro&access_token=t1&scope=$scope'), isNull);
+    expect(leer('state=abc&access_token=t1&scope=$scope', null), isNull);
+    expect(leer('/ruta'), isNull);
+    expect(leer('state=abc&error=access_denied')!.error, contains('Permitir'));
+    expect(leer('state=abc&access_token=t1&scope=email')!.token, isNull);
+  });
+
+  test('Página de regreso', () {
+    String p(String u) => GoogleRedireccion.paginaRegreso(Uri.parse(u));
+    expect(p('https://aksel96.github.io/Marea/app/?v=1#x'), 'https://aksel96.github.io/Marea/app/');
+    expect(p('https://aksel96.github.io/Marea/app/index.html'), 'https://aksel96.github.io/Marea/app/');
+    expect(p('http://localhost:7357/'), 'http://localhost:7357/');
   });
 
   test('Abrir el teléfono sin internet se recupera solo al volver', () async {

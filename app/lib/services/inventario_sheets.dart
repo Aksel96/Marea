@@ -323,7 +323,7 @@ class InventarioSheets {
         id,
         _r(t, 'A1:${t.ultimaCol}1'),
         valueInputOption: 'RAW',
-        insertDataOption: 'INSERT_ROWS',
+        insertDataOption: 'OVERWRITE',
       );
     }
   }

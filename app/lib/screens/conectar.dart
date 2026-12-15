@@ -30,12 +30,6 @@ class _ConectarState extends State<_Conectar> {
   final _url = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-    context.read<FinanzasStore>().auth.preparar();
-  }
-
-  @override
   void dispose() {
     _url.dispose();
     super.dispose();
