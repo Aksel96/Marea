@@ -116,7 +116,7 @@ class Marea {
         indicatorColor: salviaClaro,
         surfaceTintColor: Colors.transparent,
         labelTextStyle: WidgetStatePropertyAll(
-          text.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+          text.labelMedium?.copyWith(fontWeight: FontWeight.w600, fontSize: 10.5, letterSpacing: 0),
         ),
       ),
       navigationRailTheme: const NavigationRailThemeData(

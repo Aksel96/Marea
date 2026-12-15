@@ -49,6 +49,9 @@ dependencies:
   googleapis_auth: ^2.4.0
   flutter_localizations:
     sdk: flutter
+  image_picker: ^1.2.4
+  mobile_scanner: ^7.5.1
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:

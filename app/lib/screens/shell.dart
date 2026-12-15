@@ -6,6 +6,7 @@ import '../widgets/marca.dart';
 import 'ajustes.dart';
 import 'editor.dart';
 import 'inicio.dart';
+import 'inventario.dart';
 import 'movimientos.dart';
 import 'surtir.dart';
 
@@ -21,14 +22,16 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final paginas = [
-      InicioPage(verTodos: () => setState(() => _i = 1), irSurtir: () => setState(() => _i = 2)),
+      InicioPage(verTodos: () => setState(() => _i = 1), irSurtir: () => setState(() => _i = 3)),
       const MovimientosPage(),
+      const InventarioPage(),
       const SurtirPage(),
       const AjustesPage(),
     ];
     const destinos = [
       (Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, 'Inicio'),
       (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Movimientos'),
+      (Icons.checkroom_outlined, Icons.checkroom_rounded, 'Inventario'),
       (Icons.shopping_cart_outlined, Icons.shopping_cart_rounded, 'Surtir'),
       (Icons.tune_outlined, Icons.tune_rounded, 'Ajustes'),
     ];

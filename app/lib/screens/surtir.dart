@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +7,7 @@ import '../state/finanzas_store.dart';
 import '../state/surtir_store.dart';
 import '../theme.dart';
 import '../utils/format.dart';
+import '../widgets/campos.dart';
 import '../widgets/comunes.dart';
 
 /// "Modo surtir": control del dinero cuando sales a comprar mercancía.
@@ -340,35 +340,10 @@ class _FilaCompra extends StatelessWidget {
 
 // ---------------------------------------------------------------- anotar compra
 
-Future<void> abrirCompra(BuildContext context, {CompraSurtido? existente}) => _hoja(
+Future<void> abrirCompra(BuildContext context, {CompraSurtido? existente}) => abrirHoja(
       context,
       _EditorCompra(existente: existente),
     );
-
-Future<T?> _hoja<T>(BuildContext context, Widget hijo) {
-  final ancho = MediaQuery.sizeOf(context).width;
-  if (ancho >= 720) {
-    return showDialog<T>(
-      context: context,
-      builder: (_) => Dialog(
-        backgroundColor: Marea.blanco,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: hijo),
-      ),
-    );
-  }
-  return showModalBottomSheet<T>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Marea.blanco,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-      child: hijo,
-    ),
-  );
-}
 
 class _EditorCompra extends StatefulWidget {
   const _EditorCompra({this.existente});
@@ -489,7 +464,7 @@ class _EditorCompraState extends State<_EditorCompra> {
 
 // ---------------------------------------------------------------- terminar
 
-Future<void> _abrirTerminar(BuildContext context) => _hoja(context, const _Terminar());
+Future<void> _abrirTerminar(BuildContext context) => abrirHoja(context, const _Terminar());
 
 class _Terminar extends StatefulWidget {
   const _Terminar();
@@ -709,78 +684,3 @@ class _ItemHistorial extends StatelessWidget {
 String _hora(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
 String _fmt(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(2);
-
-/// Lee un monto escrito por el usuario ("1,250.50" → 1250.5).
-double? leerMonto(String t) => double.tryParse(t.replaceAll(',', '').trim());
-
-/// Campo de monto grande y centrado, igual al del editor de movimientos.
-class CampoMontoGrande extends StatelessWidget {
-  const CampoMontoGrande({
-    super.key,
-    required this.controller,
-    required this.color,
-    this.autofocus = true,
-    this.onChanged,
-    this.onSubmitted,
-  });
-  final TextEditingController controller;
-  final Color color;
-  final bool autofocus;
-  final VoidCallback? onChanged;
-  final VoidCallback? onSubmitted;
-
-  @override
-  Widget build(BuildContext context) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Text(r'$', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: color)),
-        const SizedBox(width: 6),
-        ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 70, maxWidth: 280),
-          child: IntrinsicWidth(
-            child: TextField(
-              controller: controller,
-              autofocus: autofocus,
-              textAlign: TextAlign.center,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-              onChanged: (_) => onChanged?.call(),
-              onSubmitted: (_) => onSubmitted?.call(),
-              style: TextStyle(fontSize: 42, fontWeight: FontWeight.w800, color: color, letterSpacing: -.5),
-              decoration: InputDecoration(
-                filled: false,
-                isDense: true,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                hintText: '0',
-                hintStyle: TextStyle(color: color.withValues(alpha: .3)),
-              ),
-            ),
-          ),
-        ),
-      ]);
-}
-
-/// Diálogo sencillo para pedir un monto.
-Future<double?> pedirMonto(BuildContext context, {required String titulo, double? inicial}) async {
-  final c = TextEditingController(text: inicial == null ? '' : _fmt(inicial));
-  final r = await showDialog<double>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(titulo),
-      content: CampoMontoGrande(
-        controller: c,
-        color: Marea.verde,
-        onSubmitted: () => Navigator.pop(ctx, leerMonto(c.text)),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-        FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-          onPressed: () => Navigator.pop(ctx, leerMonto(c.text)),
-          child: const Text('Guardar'),
-        ),
-      ],
-    ),
-  );
-  return (r == null || r <= 0) ? null : r;
-}

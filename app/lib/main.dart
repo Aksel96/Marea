@@ -7,6 +7,7 @@ import 'config.dart';
 import 'screens/bienvenida.dart';
 import 'screens/shell.dart';
 import 'state/finanzas_store.dart';
+import 'state/inventario_store.dart';
 import 'state/surtir_store.dart';
 import 'theme.dart';
 import 'widgets/marca.dart';
@@ -16,14 +17,16 @@ Future<void> main() async {
   await initializeDateFormatting('es_MX');
   final store = FinanzasStore();
   final surtir = SurtirStore(store);
+  final inventario = InventarioStore(store, surtir);
   runApp(MultiProvider(
     providers: [
       ChangeNotifierProvider.value(value: store),
       ChangeNotifierProvider.value(value: surtir),
+      ChangeNotifierProvider.value(value: inventario),
     ],
     child: const MareaApp(),
   ));
-  await Future.wait([store.cargar(), surtir.cargar()]);
+  await Future.wait([store.cargar(), surtir.cargar(), inventario.cargar()]);
 }
 
 class MareaApp extends StatelessWidget {

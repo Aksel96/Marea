@@ -12,6 +12,7 @@ Herramienta de **MARÍA Finanzas & Negocios**.
 | **Inicio** | “Te quedó en el mes” (utilidad de caja), lo que entró y salió, comparación con el mes anterior a la misma fecha, lo que te deben y lo que debes, gráfica de 6 meses, gastos por categoría y “Tus números en palabras”. |
 | **Registrar** | Monto grande, “Entró dinero / Salió dinero”, categorías con un toque, cobrado o pendiente, fecha (Hoy/Ayer/otra), forma de pago, cliente o proveedor y notas. |
 | **Movimientos** | Lista por día, búsqueda, filtros (entradas, salidas, pendientes), editar con un toque y deslizar para borrar (con “Deshacer”). |
+| **Inventario** | Productos con foto, código de barras (cámara o a mano), talla, color, precio ofertado e historial de compras (fecha, piezas, costo, proveedor) y ventas. Calcula margen, existencias y dinero invertido. Vender registra el ingreso; comprar registra el gasto o lo suma al surtido en curso. Los productos y fotos se guardan sólo en el dispositivo. |
 | **Surtir** | “Modo surtir” para cuando sales a comprar mercancía: escribes con cuánto sales, anotas cada compra (monto, qué, cantidad, dónde) y ves en todo momento cuánto te queda o si te pasaste. Al terminar, el total se registra como un gasto en Movimientos (y de ahí a Google Sheets) con el detalle de lo comprado en las notas. Guarda el historial de surtidos. |
 | **Ajustes** | Conexión con Google Sheets (abrir hoja, sincronizar, reconectar, desconectar), nombre del negocio y edición de categorías y formas de pago. |
 
@@ -34,7 +35,7 @@ Herramienta de **MARÍA Finanzas & Negocios**.
 
 ```bash
 flutter pub get
-flutter test                      # 14 pruebas, incluida una hoja de Google simulada
+flutter test                      # 22 pruebas, incluida una hoja de Google simulada
 flutter run -d chrome --web-port 7357 \
   --dart-define=GOOGLE_CLIENT_ID=TU_ID_WEB.apps.googleusercontent.com
 ```
