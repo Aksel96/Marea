@@ -27,13 +27,6 @@ class _ConectarState extends State<_Conectar> {
   bool _existente = false;
   bool _trabajando = false;
   String? _error;
-  final _url = TextEditingController();
-
-  @override
-  void dispose() {
-    _url.dispose();
-    super.dispose();
-  }
 
   Future<void> _conectar() async {
     final s = context.read<FinanzasStore>();
@@ -42,7 +35,7 @@ class _ConectarState extends State<_Conectar> {
       _error = null;
     });
     try {
-      await s.conectarGoogle(urlExistente: _existente ? _url.text : null, nombre: widget.nombre);
+      await s.conectarGoogle(recuperar: _existente, nombre: widget.nombre);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
@@ -92,23 +85,12 @@ class _ConectarState extends State<_Conectar> {
         ),
         const SizedBox(height: 10),
         _Opcion(
-          titulo: 'Usar una hoja que ya tengo',
-          texto: 'Pega el enlace. Si le faltan pestañas, las agregamos sin tocar lo demás.',
-          icono: Icons.link_rounded,
+          titulo: 'Recuperar mi negocio',
+          texto: 'Ya usaste MARÉA en otro teléfono o navegador: buscamos tu hoja en tu cuenta de Google.',
+          icono: Icons.restore_rounded,
           activo: _existente,
           onTap: () => setState(() => _existente = true),
         ),
-        if (_existente) ...[
-          const SizedBox(height: 12),
-          TextField(
-            controller: _url,
-            decoration: const InputDecoration(
-              labelText: 'Enlace de la hoja',
-              hintText: 'https://docs.google.com/spreadsheets/d/…',
-              prefixIcon: Icon(Icons.link_rounded),
-            ),
-          ),
-        ],
         if (!configurado) ...[
           const SizedBox(height: 14),
           Container(
@@ -139,7 +121,8 @@ class _ConectarState extends State<_Conectar> {
         ),
         const SizedBox(height: 10),
         const Text(
-          'MARÉA sólo pide permiso para hojas de cálculo. Nunca te pediremos contraseñas bancarias.',
+          'MARÉA sólo puede ver y editar las hojas que ella misma crea, no el resto de tu Drive. '
+          'Nunca te pediremos contraseñas bancarias.',
           style: TextStyle(color: Marea.gris, fontSize: 12),
         ),
       ]),

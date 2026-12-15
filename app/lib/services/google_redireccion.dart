@@ -49,7 +49,7 @@ class RespuestaGoogle {
     if (!scopes.every((r['scope'] ?? '').split(' ').contains)) {
       return RespuestaGoogle(
           pendiente: pendiente,
-          error: 'Faltó el permiso para hojas de cálculo. Inténtalo de nuevo y marca esa casilla.');
+          error: 'Faltó el permiso para guardar tu hoja. Inténtalo de nuevo y marca esa casilla.');
     }
     return RespuestaGoogle(
         pendiente: pendiente, token: token, segundos: int.tryParse(r['expires_in'] ?? '') ?? 3600);

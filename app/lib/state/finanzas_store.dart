@@ -174,38 +174,85 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
       return false;
     }
-    if (r.pendiente['accion'] != 'conectar') return false; // reconectar: ya hay permiso
+    final accion = r.pendiente['accion'];
+    if (accion != 'crear' && accion != 'recuperar') return false; // reconectar: ya hay permiso
     try {
-      await _conectarCon(client,
-          urlExistente: r.pendiente['url'] as String?, nombre: r.pendiente['nombre'] as String?);
-      aviso = 'Listo: tu negocio ya está conectado a Google Sheets.';
+      final nombre = r.pendiente['nombre'] as String?;
+      if (accion == 'crear') {
+        await _conectarCon(client, nombre: nombre);
+      } else {
+        await _buscarHojas(client, nombre);
+      }
+      if (conectado) aviso = 'Listo: tu negocio ya está conectado a Google Sheets.';
     } catch (_) {
       aviso = error;
     }
     notifyListeners();
-    return true;
+    return conectado;
   }
 
-  /// Conecta con Google. Si [urlExistente] viene vacío, crea una hoja nueva.
-  /// Debe llamarse desde un toque del usuario.
-  Future<void> conectarGoogle({String? urlExistente, String? nombre}) async {
+  /// Hojas entre las que el usuario debe elegir; null si no hay nada que elegir.
+  List<HojaRemota>? hojasParaElegir;
+  AuthClient? _clientEleccion;
+  String? _nombreEleccion;
+
+  /// Conecta con Google: crea una hoja nueva o, con [recuperar], usa una que ya
+  /// se creó con MARÉA. Debe llamarse desde un toque del usuario.
+  Future<void> conectarGoogle({bool recuperar = false, String? nombre}) async {
     error = null;
     final AuthClient client;
     try {
-      if (urlExistente != null && SheetsService.idDesdeUrl(urlExistente) == null) {
-        throw const ErrorConexion('El enlace no parece de Google Sheets.');
-      }
       client = await auth.interactivo(
-          pendiente: {'accion': 'conectar', 'url': urlExistente, 'nombre': nombre});
+          pendiente: {'accion': recuperar ? 'recuperar' : 'crear', 'nombre': nombre});
     } catch (e) {
       error = GoogleAuth.explicar(e);
       notifyListeners();
       rethrow;
     }
-    await _conectarCon(client, urlExistente: urlExistente, nombre: nombre);
+    if (recuperar) {
+      await _buscarHojas(client, nombre);
+    } else {
+      await _conectarCon(client, nombre: nombre);
+    }
   }
 
-  Future<void> _conectarCon(AuthClient client, {String? urlExistente, String? nombre}) async {
+  Future<void> _buscarHojas(AuthClient client, String? nombre) async {
+    final List<HojaRemota> hojas;
+    try {
+      hojas = await SheetsService(client).listar();
+      if (hojas.isEmpty) {
+        throw const FormatException(
+            'No encontramos hojas de MARÉA en esa cuenta de Google. Prueba con otra cuenta o crea una hoja nueva.');
+      }
+    } catch (e) {
+      error = _mensaje(e);
+      notifyListeners();
+      rethrow;
+    }
+    if (hojas.length == 1) return _conectarCon(client, hoja: hojas.single.id, nombre: nombre);
+    _clientEleccion = client;
+    _nombreEleccion = nombre;
+    hojasParaElegir = hojas;
+    notifyListeners();
+  }
+
+  Future<void> elegirHoja(String id) async {
+    error = null;
+    await _conectarCon(_clientEleccion!, hoja: id, nombre: _nombreEleccion);
+    cancelarEleccion();
+  }
+
+  void cancelarEleccion() {
+    hojasParaElegir = null;
+    _clientEleccion = null;
+    if (!conectado) {
+      error = null;
+      estado = EstadoSync.inactivo;
+    }
+    notifyListeners();
+  }
+
+  Future<void> _conectarCon(AuthClient client, {String? hoja, String? nombre}) async {
     if (nombre != null && nombre.trim().isNotEmpty) negocio = nombre.trim();
     _client = client;
     final s = _sheets = SheetsService(_client!);
@@ -213,11 +260,10 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
     try {
       final propios = _movs.where((m) => !m.demo).toList();
-      if (urlExistente != null && urlExistente.trim().isNotEmpty) {
-        final id = SheetsService.idDesdeUrl(urlExistente);
-        if (id == null) throw const FormatException('El enlace no parece de Google Sheets.');
-        hojaTitulo = await s.conectarExistente(id, cat);
-        hojaId = id;
+      if (hoja != null) {
+        hojaTitulo = await s.conectarExistente(hoja, cat);
+        hojaId = hoja;
+        if (negocio.isEmpty && hojaTitulo.startsWith('MARÉA · ')) negocio = hojaTitulo.substring(8);
       } else {
         final r = await s.crear(negocio, cat);
         hojaId = r.id;
@@ -505,7 +551,7 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
   String _mensaje(Object e) {
     if (e is DetailedApiRequestError) {
       if (e.status == 403) return 'No tienes permiso para editar esa hoja.';
-      if (e.status == 404) return 'No encontramos esa hoja. Revisa el enlace.';
+      if (e.status == 404) return 'No encontramos tu hoja. Quizá se borró o es de otra cuenta de Google.';
       return 'Google respondió: ${e.message ?? e.status}';
     }
     if (e is AccessDeniedException) return 'Google no dio permiso para tus hojas. Inténtalo de nuevo y toca “Permitir”.';

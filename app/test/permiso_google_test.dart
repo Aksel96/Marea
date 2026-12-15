@@ -76,7 +76,7 @@ void main() {
   });
 
   test('La respuesta de Google sólo se acepta si esta pestaña la pidió', () {
-    const permiso = 'https://www.googleapis.com/auth/spreadsheets';
+    const permiso = 'https://www.googleapis.com/auth/drive.file';
     const guardado = '{"estado":"abc","pendiente":{"accion":"conectar"}}';
     RespuestaGoogle? leer(String f, [String? g = guardado]) => RespuestaGoogle.leer(f, g, [permiso]);
     final scope = Uri.encodeQueryComponent(permiso);
@@ -88,6 +88,37 @@ void main() {
     expect(leer('/ruta'), isNull);
     expect(leer('state=abc&error=access_denied')!.error, contains('Permitir'));
     expect(leer('state=abc&access_token=t1&scope=email')!.token, isNull);
+  });
+
+  test('Recuperar: una hoja se conecta sola; con varias se elige; sin hojas avisa', () async {
+    Future<(FinanzasStore, AuthFalsa)> nuevo(List<String> hojas) async {
+      SharedPreferences.setMockInitialValues({});
+      final a = AuthFalsa(HojaFalsa()..enDrive.addAll(hojas));
+      final f = FinanzasStore(auth: a);
+      await f.cargar();
+      return (f, a);
+    }
+
+    final (una, _) = await nuevo(['h1']);
+    await una.conectarGoogle(recuperar: true);
+    expect(una.hojaId, 'h1');
+    expect(una.estado, EstadoSync.alDia);
+    una.dispose();
+
+    final (varias, _) = await nuevo(['h1', 'h2']);
+    await varias.conectarGoogle(recuperar: true);
+    expect(varias.conectado, isFalse);
+    expect(varias.hojasParaElegir, hasLength(2));
+    await varias.elegirHoja('h2');
+    expect(varias.hojaId, 'h2');
+    expect(varias.hojasParaElegir, isNull);
+    varias.dispose();
+
+    final (ninguna, _) = await nuevo([]);
+    await expectLater(ninguna.conectarGoogle(recuperar: true), throwsFormatException);
+    expect(ninguna.error, contains('No encontramos'));
+    expect(ninguna.conectado, isFalse);
+    ninguna.dispose();
   });
 
   test('Página de regreso', () {

@@ -34,14 +34,13 @@ Herramienta de **MARÍA Finanzas & Negocios**.
   * `Compras y ventas`: un renglón por operación (fecha, piezas, precio, proveedor).
   * Los productos nuevos se dan de alta en la app. No muevas ni agregues columnas en medio de estas
     dos pestañas: la app detiene la sincronización del inventario y avisa.
-* **Recuperar en otro teléfono:** conecta con la misma cuenta y elige “Usar una hoja que ya tengo”.
-* También se puede **conectar una hoja existente** pegando su enlace; se agregan las pestañas que falten.
+* **Recuperar en otro teléfono:** conecta con la misma cuenta y elige “Recuperar mi negocio”.
 
 ## Ejecutar
 
 ```bash
 flutter pub get
-flutter test                      # 36 pruebas, incluida una hoja de Google simulada
+flutter test                      # 37 pruebas, incluida una hoja de Google simulada
 flutter run -d chrome --web-port 7357 \
   --dart-define=GOOGLE_CLIENT_ID=TU_ID_WEB.apps.googleusercontent.com
 ```
@@ -52,11 +51,11 @@ muestra un aviso de configuración pendiente.
 ## Activar Google Sheets (una sola vez)
 
 1. En [Google Cloud Console](https://console.cloud.google.com/) crea un proyecto y habilita
-   **Google Sheets API**.
-2. **Pantalla de consentimiento OAuth:** tipo *Externo*, nombre “MARÉA”, agrega el alcance
-   `.../auth/spreadsheets`. Mientras esté en modo *Prueba*, agrega como usuarios de prueba los
-   correos de tus primeros clientes (hasta 100). Para abrirla a todo el público, Google pide
-   verificar la app porque el alcance de hojas de cálculo es “sensible”.
+   **Google Sheets API** y **Google Drive API**.
+2. **Pantalla de consentimiento OAuth:** tipo *Externo*, nombre “MARÉA”, con el alcance
+   `.../auth/drive.file` (sólo los archivos creados con la app). Google no lo considera sensible,
+   así que la app se puede publicar sin la verificación de alcances. Mientras esté en modo *Prueba*,
+   sólo entran los correos agregados como usuarios de prueba.
 3. **Credenciales → ID de cliente OAuth:**
    * **Web:** URIs de redireccionamiento autorizadas `http://localhost:7357/` y
      `https://aksel96.github.io/Marea/app/` (con la diagonal final), y esos dominios como orígenes. Pon el ID en
@@ -103,7 +102,6 @@ test/                         pruebas de modelo y de sincronización con hoja si
 ## Siguientes pasos sugeridos
 
 * Probar la conexión real con Google con 3–5 clientes (usuarios de prueba) antes de publicar.
-* Aviso de privacidad y verificación de la app en Google (alcance sensible).
 * Exportar resumen mensual a PDF para enviar por WhatsApp.
 * Varios negocios por usuario y acceso de “asesora” de sólo lectura.
 * Calculadora de costos y márgenes, y control de inventario (catálogo de productos).

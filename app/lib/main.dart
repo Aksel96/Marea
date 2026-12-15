@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'config.dart';
 import 'screens/bienvenida.dart';
+import 'screens/elegir_hoja.dart';
 import 'screens/shell.dart';
 import 'state/finanzas_store.dart';
 import 'state/inventario_store.dart';
@@ -65,7 +66,11 @@ class _Raiz extends StatelessWidget {
     }
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 300),
-      child: s.modo == ModoDatos.ninguno ? const BienvenidaPage() : const Shell(),
+      child: s.hojasParaElegir != null
+          ? const ElegirHojaPage()
+          : s.modo == ModoDatos.ninguno
+              ? const BienvenidaPage()
+              : const Shell(),
     );
   }
 }

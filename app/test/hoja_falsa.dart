@@ -12,7 +12,8 @@ class HojaFalsa {
       ['Ventas', 'Renta', 'Efectivo'],
     ],
   };
-  final Map<String, int> ids = {'Movimientos': 0, 'Catálogos': 2};
+  final Map<String, int> ids = {'Movimientos': 0, 'Resumen': 1, 'Catálogos': 2};
+  final List<String> enDrive = [];
   int llamadas = 0;
 
   static int _col(String l) => l.codeUnitAt(0) - 65;
@@ -58,6 +59,13 @@ class HojaFalsa {
     final body = req.body.isEmpty ? <String, dynamic>{} : jsonDecode(req.body) as Map<String, dynamic>;
     http.Response ok(Object o) => http.Response(jsonEncode(o), 200, headers: {'content-type': 'application/json'});
 
+    if (path.endsWith('/drive/v3/files')) {
+      return ok({
+        'files': [
+          for (final id in enDrive) {'id': id, 'name': 'MARÉA · $id', 'modifiedTime': '2026-12-14T10:00:00.000Z'}
+        ]
+      });
+    }
     if (path.endsWith('/values:batchGet')) {
       final rangos = req.url.queryParametersAll['ranges']!;
       if (rangos.any((r) => !hojas.containsKey(_rango(r).hoja))) {

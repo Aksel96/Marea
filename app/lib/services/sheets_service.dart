@@ -1,9 +1,13 @@
+import 'package:googleapis/drive/v3.dart' show DriveApi;
 import 'package:googleapis/sheets/v4.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/catalogos.dart';
 import '../models/movimiento.dart';
 import 'inventario_sheets.dart';
+
+/// Una hoja de MARÉA en el Drive del usuario.
+typedef HojaRemota = ({String id, String titulo, DateTime? modificada});
 
 /// Lectura y escritura de la hoja de Google del negocio.
 ///
@@ -15,8 +19,10 @@ import 'inventario_sheets.dart';
 class SheetsService {
   SheetsService(http.Client client)
       : _api = SheetsApi(client),
+        _drive = DriveApi(client),
         inventario = InventarioSheets(client);
   final SheetsApi _api;
+  final DriveApi _drive;
   final InventarioSheets inventario;
 
   static const hojaMov = 'Movimientos';
@@ -26,15 +32,21 @@ class SheetsService {
 
   final Map<String, int> _sheetIds = {};
 
-  static String? idDesdeUrl(String texto) {
-    final t = texto.trim();
-    final m = RegExp(r'/spreadsheets/d/([a-zA-Z0-9\-_]+)').firstMatch(t);
-    if (m != null) return m[1];
-    if (RegExp(r'^[a-zA-Z0-9\-_]{25,}$').hasMatch(t)) return t;
-    return null;
-  }
-
   static String url(String id) => 'https://docs.google.com/spreadsheets/d/$id/edit';
+
+  /// Hojas creadas con MARÉA en esta cuenta, de la más reciente a la más vieja.
+  Future<List<HojaRemota>> listar() async {
+    final r = await _drive.files.list(
+      q: "mimeType='application/vnd.google-apps.spreadsheet' and trashed=false",
+      orderBy: 'modifiedTime desc',
+      pageSize: 50,
+      $fields: 'files(id,name,modifiedTime)',
+    );
+    return [
+      for (final f in r.files ?? const [])
+        (id: f.id!, titulo: f.name ?? 'Hoja de MARÉA', modificada: f.modifiedTime?.toLocal()),
+    ];
+  }
 
   // ---------------------------------------------------------------- creación
 

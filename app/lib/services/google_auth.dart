@@ -1,18 +1,21 @@
 import 'package:extension_google_sign_in_as_googleapis_auth/extension_google_sign_in_as_googleapis_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:googleapis/sheets/v4.dart';
+import 'package:googleapis/drive/v3.dart' show DriveApi;
 import 'package:googleapis_auth/googleapis_auth.dart';
 
 import '../config.dart';
 import 'google_redireccion.dart';
 
-/// Inicio de sesión con Google y permiso para leer/escribir hojas de cálculo.
+/// Inicio de sesión con Google y permiso para las hojas que crea MARÉA.
+///
+/// `drive.file` sólo da acceso a los archivos creados con la app; Google no lo
+/// considera sensible y por eso no exige verificar la app.
 ///
 /// El permiso dura 1 hora. En Android/iPhone se renueva solo; en el navegador
 /// Google exige un toque del usuario ("Reconectar").
 class GoogleAuth {
-  static const scopes = [SheetsApi.spreadsheetsScope];
+  static const scopes = [DriveApi.driveFileScope];
 
   final _web = GoogleRedireccion(AppConfig.googleClientId, scopes);
   Future<void>? _inicio;
