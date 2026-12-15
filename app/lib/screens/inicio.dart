@@ -8,12 +8,17 @@ import '../theme.dart';
 import '../utils/format.dart';
 import '../widgets/comunes.dart';
 import '../widgets/graficas.dart';
+import 'avisos.dart';
+import 'cobros.dart';
 import 'editor.dart';
+import 'gastos_fijos.dart';
+import 'venta_rapida.dart';
 
 class InicioPage extends StatelessWidget {
-  const InicioPage({super.key, required this.verTodos, required this.irSurtir});
+  const InicioPage({super.key, required this.verTodos, required this.irSurtir, required this.irAjustes});
   final VoidCallback verTodos;
   final VoidCallback irSurtir;
+  final VoidCallback irAjustes;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +40,30 @@ class InicioPage extends StatelessWidget {
       const SizedBox(height: 14),
       const _AccionesRapidas(),
       const SizedBox(height: 12),
+      Row(children: [
+        Expanded(
+          child: _BotonGrande(
+            key: const Key('venta-rapida'),
+            icono: Icons.qr_code_scanner_rounded,
+            texto: 'Venta rápida',
+            fondo: Marea.salviaClaro,
+            color: Marea.verde,
+            onTap: () => abrirVentaRapida(context),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _BotonGrande(
+            key: const Key('gastos-fijos'),
+            icono: Icons.event_repeat_rounded,
+            texto: 'Gastos fijos',
+            fondo: Marea.pendienteSuave,
+            color: Marea.pendiente,
+            onTap: () => abrirGastosFijos(context),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 12),
       _BotonSurtir(onTap: irSurtir),
       const SizedBox(height: 14),
       Row(children: [
@@ -45,6 +74,7 @@ class InicioPage extends StatelessWidget {
             valor: pend.cobrar,
             color: Marea.pendiente,
             nota: 'por cobrar',
+            onTap: () => abrirCobros(context),
           ),
         ),
         const SizedBox(width: 12),
@@ -55,6 +85,7 @@ class InicioPage extends StatelessWidget {
             valor: pend.pagar,
             color: Marea.gasto,
             nota: 'por pagar',
+            onTap: () => abrirCobros(context, pagar: true),
           ),
         ),
       ]),
@@ -107,7 +138,7 @@ class InicioPage extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.fromLTRB(ancho < 600 ? 16 : 28, 8, ancho < 600 ? 16 : 28, 120),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _Encabezado(),
+                _Encabezado(irAjustes: irAjustes),
                 const SizedBox(height: 16),
                 if (s.esDemo) const _AvisoDemo(),
                 if (dosColumnas)
@@ -131,6 +162,8 @@ class InicioPage extends StatelessWidget {
 }
 
 class _Encabezado extends StatelessWidget {
+  const _Encabezado({required this.irAjustes});
+  final VoidCallback irAjustes;
   @override
   Widget build(BuildContext context) {
     final s = context.watch<FinanzasStore>();
@@ -150,7 +183,8 @@ class _Encabezado extends StatelessWidget {
         const ChipSync(),
       ]),
       const SizedBox(height: 14),
-      Container(
+      Row(children: [
+        Flexible(child: Container(
         decoration: BoxDecoration(
             color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: Marea.linea)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -158,17 +192,31 @@ class _Encabezado extends StatelessWidget {
               tooltip: 'Mes anterior',
               onPressed: () => s.moverMes(-1),
               icon: const Icon(Icons.chevron_left_rounded)),
-          SizedBox(
-            width: 150,
-            child: Text(mesAnio(s.mes),
-                textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Flexible(
+            child: SizedBox(
+              width: 150,
+              child: Text(mesAnio(s.mes),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
           ),
           IconButton(
               tooltip: 'Mes siguiente',
               onPressed: s.esMesActual ? null : () => s.moverMes(1),
               icon: const Icon(Icons.chevron_right_rounded)),
         ]),
-      ),
+      )),
+        const SizedBox(width: 4),
+        const BotonAvisos(),
+        if (MediaQuery.sizeOf(context).width < 840)
+          IconButton(
+              key: const Key('ir-ajustes'),
+              tooltip: 'Ajustes',
+              onPressed: irAjustes,
+              icon: const Icon(Icons.settings_outlined)),
+      ]),
     ]);
   }
 }
@@ -314,7 +362,7 @@ class _AccionesRapidas extends StatelessWidget {
 }
 
 class _BotonGrande extends StatelessWidget {
-  const _BotonGrande({required this.icono, required this.texto, required this.fondo, required this.color, required this.onTap});
+  const _BotonGrande({super.key, required this.icono, required this.texto, required this.fondo, required this.color, required this.onTap});
   final IconData icono;
   final String texto;
   final Color fondo, color;
@@ -394,19 +442,25 @@ class _BotonSurtir extends StatelessWidget {
 }
 
 class _MiniKpi extends StatelessWidget {
-  const _MiniKpi({required this.icono, required this.titulo, required this.valor, required this.color, required this.nota});
+  const _MiniKpi({required this.icono, required this.titulo, required this.valor, required this.color, required this.nota, required this.onTap});
   final IconData icono;
+  final VoidCallback onTap;
   final String titulo, nota;
   final double valor;
   final Color color;
   @override
-  Widget build(BuildContext context) => Tarjeta(
+  Widget build(BuildContext context) => Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+        onTap: onTap,
+        child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Icon(icono, size: 18, color: color),
             const SizedBox(width: 6),
-            Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600, color: Marea.gris)),
+            Expanded(child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600, color: Marea.gris))),
+            const Icon(Icons.chevron_right_rounded, size: 18, color: Marea.gris),
           ]),
           const SizedBox(height: 8),
           FittedBox(
@@ -417,6 +471,7 @@ class _MiniKpi extends StatelessWidget {
           ),
           Text(nota, style: const TextStyle(color: Marea.gris, fontSize: 12)),
         ]),
+        )),
       );
 }
 

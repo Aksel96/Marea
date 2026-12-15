@@ -3,6 +3,19 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../theme.dart';
 
+const formatosCodigo = [
+  BarcodeFormat.ean13,
+  BarcodeFormat.ean8,
+  BarcodeFormat.upcA,
+  BarcodeFormat.upcE,
+  BarcodeFormat.code128,
+  BarcodeFormat.code39,
+  BarcodeFormat.code93,
+  BarcodeFormat.itf14,
+  BarcodeFormat.codabar,
+  BarcodeFormat.qrCode,
+];
+
 /// Abre la cámara para leer un código de barras o QR.
 /// Devuelve el código leído o escrito a mano, o null si se canceló.
 Future<String?> escanearCodigo(BuildContext context, {String titulo = 'Escanear código'}) =>
@@ -21,18 +34,7 @@ class _PantallaEscaner extends StatefulWidget {
 class _PantallaEscanerState extends State<_PantallaEscaner> {
   final _ctrl = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
-    formats: const [
-      BarcodeFormat.ean13,
-      BarcodeFormat.ean8,
-      BarcodeFormat.upcA,
-      BarcodeFormat.upcE,
-      BarcodeFormat.code128,
-      BarcodeFormat.code39,
-      BarcodeFormat.code93,
-      BarcodeFormat.itf14,
-      BarcodeFormat.codabar,
-      BarcodeFormat.qrCode,
-    ],
+    formats: formatosCodigo,
   );
   bool _listo = false;
 

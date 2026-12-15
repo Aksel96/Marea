@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import '../models/carrito.dart';
 import '../models/movimiento.dart';
 import '../models/producto.dart';
 import '../services/fotos/almacen.dart';
@@ -470,16 +471,13 @@ class InventarioStore extends ChangeNotifier {
     final f = fecha ?? DateTime.now();
     Movimiento? m;
     if (registrarIngreso && precioUnitario * cantidad > 0) {
-      final ing = finanzas.cat.ingresos;
-      final cat = ing.firstWhere((c) => c.toLowerCase().contains('venta'),
-          orElse: () => ing.isEmpty ? 'Ventas de productos' : ing.first);
       m = Movimiento(
         id: finanzas.nuevoId(),
         fecha: f,
         tipo: TipoMov.ingreso,
         concepto: '${p.nombre}${p.talla.isEmpty ? '' : ' (talla ${p.talla})'}'
             '${cantidad > 1 ? ' × $cantidad' : ''}',
-        categoria: cat,
+        categoria: finanzas.categoriaVentas,
         contraparte: cliente.trim(),
         metodo: metodoPago,
         pendiente: pendiente,
@@ -497,6 +495,53 @@ class InventarioStore extends ChangeNotifier {
     ));
     await _guardar();
     return m;
+  }
+
+  /// Cobra todo lo de la venta rápida: un movimiento por artículo, para poder
+  /// cancelar uno solo después.
+  Future<void> cobrar(Carrito c, {String metodoPago = '', String cliente = '', bool pendiente = false}) async {
+    for (final l in [...c.lineas]) {
+      final p = l.producto;
+      if (p != null) {
+        await vender(p,
+            cantidad: l.cantidad,
+            precioUnitario: l.precio,
+            metodoPago: metodoPago,
+            cliente: cliente,
+            pendiente: pendiente);
+      } else {
+        await finanzas.guardarMovimiento(Movimiento(
+          id: finanzas.nuevoId(),
+          fecha: DateTime.now(),
+          tipo: TipoMov.ingreso,
+          concepto: '${l.nombre}${l.cantidad > 1 ? ' × ${l.cantidad}' : ''}',
+          categoria: finanzas.categoriaVentas,
+          contraparte: cliente.trim(),
+          metodo: metodoPago,
+          pendiente: pendiente,
+          monto: double.parse(l.total.toStringAsFixed(2)),
+        ));
+      }
+    }
+  }
+
+  /// Agrega del respaldo los productos que falten y recupera las fotos perdidas.
+  /// Devuelve cuántos productos agregó.
+  Future<int> restaurar(List<Producto> otros, Map<String, Uint8List> fotosRespaldo) async {
+    var n = 0;
+    for (final o in otros) {
+      var p = porId(o.id);
+      if (p == null) {
+        p = o..tieneFoto = false;
+        _productos.add(p);
+        n++;
+      }
+      final f = fotosRespaldo[p.id];
+      if (!p.tieneFoto && f != null) await _ponerFoto(p, f);
+    }
+    _ordenar();
+    await _guardar();
+    return n;
   }
 
   /// Deshace una venta: devuelve las piezas y borra su ingreso si lo hubo.

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/catalogos.dart';
 import '../models/movimiento.dart';
 import '../state/finanzas_store.dart';
+import '../state/tickets_store.dart';
 import '../theme.dart';
 import '../utils/format.dart';
 
@@ -160,6 +161,8 @@ class FilaMovimiento extends StatelessWidget {
                   style: const TextStyle(color: Marea.gris, fontSize: 12.5)),
             ]),
           ),
+          if (context.select<TicketsStore, bool>((t) => t.tiene(m.id)))
+            const Tooltip(message: 'Tiene foto del ticket', child: Icon(Icons.attach_file_rounded, size: 18, color: Marea.gris)),
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text('$signo${dinero(m.monto)}',

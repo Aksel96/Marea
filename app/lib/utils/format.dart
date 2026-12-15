@@ -34,6 +34,17 @@ String fechaLarga(DateTime d) {
 String fechaCorta(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
+/// 9:05 a. m.
+String horaCorta(int h, int m) =>
+    '${h % 12 == 0 ? 12 : h % 12}:${m.toString().padLeft(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}';
+
+String fechaHora(DateTime d) {
+  final h = DateTime.now();
+  final manana = DateTime(h.year, h.month, h.day + 1);
+  final dia = d.year == manana.year && d.month == manana.month && d.day == manana.day ? 'Mañana' : fechaLarga(d);
+  return '$dia, ${horaCorta(d.hour, d.minute)}';
+}
+
 String hace(DateTime? t) {
   if (t == null) return 'nunca';
   final s = DateTime.now().difference(t).inSeconds;

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -5,8 +6,10 @@ import 'package:provider/provider.dart';
 import '../models/catalogos.dart';
 import '../models/movimiento.dart';
 import '../state/finanzas_store.dart';
+import '../state/tickets_store.dart';
 import '../theme.dart';
 import '../utils/format.dart';
+import '../widgets/foto_producto.dart';
 
 Future<void> abrirEditor(BuildContext context, {Movimiento? existente, TipoMov tipo = TipoMov.ingreso}) {
   final ancho = MediaQuery.sizeOf(context).width;
@@ -52,6 +55,8 @@ class _EditorMovimientoState extends State<EditorMovimiento> {
   late bool _pendiente = widget.existente?.pendiente ?? false;
   bool _mas = false;
   String? _errMonto;
+  Uint8List? _ticket;
+  bool _ticketCambio = false;
 
   static String _fmtMonto(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(2);
 
@@ -59,6 +64,12 @@ class _EditorMovimientoState extends State<EditorMovimiento> {
   void initState() {
     super.initState();
     _mas = (widget.existente?.notas.isNotEmpty ?? false);
+    final id = widget.existente?.id;
+    if (id != null) {
+      context.read<TicketsStore>().leer(id).then((b) {
+        if (mounted && !_ticketCambio) setState(() => _ticket = b);
+      });
+    }
   }
 
   @override
@@ -67,6 +78,16 @@ class _EditorMovimientoState extends State<EditorMovimiento> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _tomarTicket() async {
+    // El navegador tiene poco espacio: ahí se guarda más chica.
+    final b = await tomarFoto(context, lado: kIsWeb ? 1000 : 1500);
+    if (b == null || !mounted) return;
+    setState(() {
+      _ticket = b;
+      _ticketCambio = true;
+    });
   }
 
   Future<void> _guardar() async {
@@ -92,11 +113,22 @@ class _EditorMovimientoState extends State<EditorMovimiento> {
       notas: _notas.text.trim(),
       demo: base?.demo ?? false,
     );
+    final tickets = context.read<TicketsStore>();
+    var cupo = true;
+    if (_ticketCambio) {
+      if (_ticket == null) {
+        await tickets.quitar(m.id);
+      } else {
+        cupo = await tickets.poner(m.id, _ticket!);
+      }
+    }
     await s.guardarMovimiento(m);
     if (!mounted) return;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(base == null
+      content: Text(!cupo
+          ? 'Se guardó, pero la foto no cupo en este navegador. Usa la app en tu teléfono para guardar más fotos.'
+          : base == null
           ? '${_tipo == TipoMov.ingreso ? 'Ingreso' : 'Gasto'} de ${dinero(monto)} guardado${s.conectado ? ' · enviando a Sheets' : ''}'
           : 'Cambios guardados'),
     ));
@@ -305,6 +337,15 @@ class _EditorMovimientoState extends State<EditorMovimiento> {
             ),
           ),
           const SizedBox(height: 12),
+          _FotoTicket(
+            foto: _ticket,
+            ingreso: ingreso,
+            onTomar: _tomarTicket,
+            onQuitar: () => setState(() {
+              _ticket = null;
+              _ticketCambio = true;
+            }),
+          ),
           if (!_mas)
             Align(
               alignment: Alignment.centerLeft,
@@ -342,6 +383,61 @@ class _EditorMovimientoState extends State<EditorMovimiento> {
   static bool _mismoDia(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
   static bool _esHoyOAyer(DateTime d) =>
       _mismoDia(d, DateTime.now()) || _mismoDia(d, DateTime.now().subtract(const Duration(days: 1)));
+}
+
+class _FotoTicket extends StatelessWidget {
+  const _FotoTicket({required this.foto, required this.ingreso, required this.onTomar, required this.onQuitar});
+  final Uint8List? foto;
+  final bool ingreso;
+  final VoidCallback onTomar, onQuitar;
+  @override
+  Widget build(BuildContext context) {
+    final f = foto;
+    if (f == null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+            key: const Key('foto-ticket'),
+            onPressed: onTomar,
+            icon: const Icon(Icons.receipt_rounded),
+            label: Text(ingreso ? 'Agregar foto del comprobante' : 'Agregar foto del ticket')),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(children: [
+        InkWell(
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (c) => Dialog.fullscreen(
+              backgroundColor: Colors.black,
+              child: Stack(children: [
+                Positioned.fill(child: InteractiveViewer(maxScale: 6, child: Image.memory(f, fit: BoxFit.contain))),
+                SafeArea(
+                  child: IconButton(
+                      tooltip: 'Cerrar',
+                      onPressed: () => Navigator.pop(c),
+                      icon: const Icon(Icons.close_rounded, color: Colors.white)),
+                ),
+              ]),
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.memory(f, key: const Key('ticket'), width: 72, height: 72, fit: BoxFit.cover),
+          ),
+        ),
+        const SizedBox(width: 12),
+        const Expanded(
+            child: Text('Toca la foto para verla completa', style: TextStyle(color: Marea.gris, fontSize: 13))),
+        IconButton(tooltip: 'Cambiar foto', onPressed: onTomar, icon: const Icon(Icons.photo_camera_rounded)),
+        IconButton(
+            tooltip: 'Quitar foto',
+            onPressed: onQuitar,
+            icon: const Icon(Icons.delete_outline_rounded, color: Marea.gasto)),
+      ]),
+    );
+  }
 }
 
 class _Etiqueta extends StatelessWidget {

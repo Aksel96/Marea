@@ -5,6 +5,7 @@ import '../config.dart';
 import '../state/finanzas_store.dart';
 import '../theme.dart';
 import '../widgets/marca.dart';
+import '../widgets/respaldo.dart';
 import 'conectar.dart';
 
 class BienvenidaPage extends StatefulWidget {
@@ -140,6 +141,11 @@ class _Panel extends StatelessWidget {
           onPressed: () => store.empezarLocal(nombre: 'Café Aroma (demo)', demo: true),
           icon: const Icon(Icons.play_circle_outline_rounded),
           label: const Text('Ver un ejemplo con datos ficticios'),
+        ),
+        TextButton.icon(
+          onPressed: () => restaurarRespaldo(context),
+          icon: const Icon(Icons.settings_backup_restore_rounded),
+          label: const Text('Tengo un archivo de respaldo'),
         ),
         const SizedBox(height: 18),
         const Text(

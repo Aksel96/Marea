@@ -25,9 +25,9 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>MARÉA usa la cámara para tomar foto de tus productos y leer códigos de barras.</string>
+	<string>MARÉA usa la cámara para tomar foto de tus productos y tickets, y leer códigos de barras.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>MARÉA abre tus fotos para ponerle imagen a los productos de tu inventario.</string>
+	<string>MARÉA abre tus fotos para ponerle imagen a tus productos y guardar tus tickets.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

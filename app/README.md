@@ -14,7 +14,27 @@ Herramienta de **MARÍA Finanzas & Negocios**.
 | **Movimientos** | Lista por día, búsqueda, filtros (entradas, salidas, pendientes), editar con un toque y deslizar para borrar (con “Deshacer”). |
 | **Inventario** | Productos con foto, código de barras (cámara o a mano), talla, color, precio ofertado e historial de compras (fecha, piezas, costo, proveedor) y ventas. Calcula margen, existencias y dinero invertido. Vender registra el ingreso; comprar registra el gasto o lo suma al surtido en curso. Con Google Sheets conectado se respalda en la hoja (las fotos se quedan en el dispositivo). |
 | **Surtir** | “Modo surtir” para cuando sales a comprar mercancía: escribes con cuánto sales, anotas cada compra (monto, qué, cantidad, dónde) y ves en todo momento cuánto te queda o si te pasaste. Al terminar, el total se registra como un gasto en Movimientos (y de ahí a Google Sheets) con el detalle de lo comprado en las notas. Guarda el historial de surtidos. |
-| **Ajustes** | Conexión con Google Sheets (abrir hoja, sincronizar, reconectar, desconectar), nombre del negocio y edición de categorías y formas de pago. |
+| **Venta rápida** | La cámara se queda abierta: cada código suma una pieza. También se busca por nombre, se usa un lector USB/Bluetooth o se cobra un artículo suelto. Calcula el cambio y baja el inventario. |
+| **Notas** | Pedidos (cliente, total, anticipo, entrega), recordatorios con fecha, hora y repetición, y notas libres con lista. Al entregar un pedido ofrece registrar la venta. |
+| **Pendientes de pago** | Lo que te deben y lo que debes (toca “Te deben” o “Debes” en Inicio). Mensaje de cobro por WhatsApp, recordatorio con fecha y “Ya me pagó”, que lo registra con la fecha de hoy. |
+| **Gastos fijos** | Renta, internet, sueldos… cada semana, quincena, mes o año. Se registran solos al abrir la app cuando llega la fecha, como pagados o por pagar. |
+| **Avisos** | Campana en Inicio con lo que toca hoy y productos por agotarse, más notificaciones del teléfono. |
+| **Ajustes** | Respaldo, avisos, conexión con Google Sheets (abrir hoja, sincronizar, reconectar, desconectar), nombre del negocio y edición de categorías y formas de pago. En el teléfono se abre con el engrane de Inicio. |
+
+En cada movimiento se puede guardar además la **foto del ticket** o comprobante.
+
+### Qué se guarda dónde
+
+* **En la hoja de Google:** movimientos, catálogos e inventario.
+* **Sólo en el dispositivo:** notas, pedidos, recordatorios, gastos fijos, surtidos y todas las fotos.
+* **Archivo de respaldo** (Ajustes › Respaldo): todo lo anterior en un `.json` sin cifrar. Restaurar agrega lo
+  que falte y nunca borra ni reemplaza lo que ya hay; lo que se borró después del respaldo vuelve a aparecer.
+* En el navegador caben unos 5 MB en total; para guardar muchas fotos conviene la app del teléfono.
+
+### Notificaciones
+
+En Android y iPhone llegan con la app cerrada (Android puede retrasarlas unos minutos, porque no se pide el
+permiso de alarmas exactas). En el navegador sólo suenan mientras la página está abierta.
 
 ### Cómo funciona la sincronización con Google Sheets
 
@@ -40,7 +60,7 @@ Herramienta de **MARÍA Finanzas & Negocios**.
 
 ```bash
 flutter pub get
-flutter test                      # 37 pruebas, incluida una hoja de Google simulada
+flutter test                      # 64 pruebas, incluida una hoja de Google simulada
 flutter run -d chrome --web-port 7357 \
   --dart-define=GOOGLE_CLIENT_ID=TU_ID_WEB.apps.googleusercontent.com
 ```
@@ -93,6 +113,10 @@ lib/
   services/inventario_sheets.dart  respaldo del inventario y mezcla de cambios
   state/finanzas_store.dart   estado, cola sin conexión, sincronización, cálculos
   state/surtir_store.dart     modo surtir: surtido en curso, compras e historial
+  state/agenda_store.dart     notas, gastos fijos, cobros por recordar y plan de avisos
+  state/tickets_store.dart    fotos de tickets
+  services/avisos/            qué avisar (plan.dart) y cómo (notificador.dart)
+  services/respaldo.dart      crear, validar y restaurar el archivo de respaldo
   state/demo.dart             datos ficticios de demostración
   screens/                    bienvenida, inicio, movimientos, surtir, editor, ajustes, conectar
   widgets/                    marca (ola), gráficas, componentes comunes
@@ -104,7 +128,7 @@ test/                         pruebas de modelo y de sincronización con hoja si
 * Probar la conexión real con Google con 3–5 clientes (usuarios de prueba) antes de publicar.
 * Exportar resumen mensual a PDF para enviar por WhatsApp.
 * Varios negocios por usuario y acceso de “asesora” de sólo lectura.
-* Calculadora de costos y márgenes, y control de inventario (catálogo de productos).
+* Respaldar también notas y gastos fijos en la hoja de Google.
 
 *MARÉA es una herramienta de control administrativo. La “utilidad de caja” es lo efectivamente
 cobrado menos lo efectivamente pagado; no equivale a utilidad contable o fiscal.*

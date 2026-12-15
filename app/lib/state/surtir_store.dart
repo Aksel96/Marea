@@ -50,6 +50,19 @@ class SurtirStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  List<Map<String, dynamic>> exportar() => [for (final s in _surtidos) s.toJson()];
+
+  /// Agrega del respaldo los surtidos que falten (sin encimar el que esté en curso).
+  Future<void> restaurar(List<Surtido> otros) async {
+    final ids = {for (final s in _surtidos) s.id};
+    for (final s in otros) {
+      if (s.activo && actual != null) continue;
+      if (ids.add(s.id)) _surtidos.add(s);
+    }
+    _surtidos.sort((a, b) => b.inicio.compareTo(a.inicio));
+    await _guardar();
+  }
+
   String _id(String prefijo) => '$prefijo-${_uuid.v4().substring(0, 8)}';
 
   Future<void> empezar(double inicial) async {

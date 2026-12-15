@@ -39,7 +39,8 @@ class FotoProducto extends StatelessWidget {
 }
 
 /// Pide una foto a la cámara o la galería, ya reducida para no ocupar mucho.
-Future<Uint8List?> tomarFoto(BuildContext context) async {
+/// Un ticket necesita más detalle ([lado] mayor) para que se lea.
+Future<Uint8List?> tomarFoto(BuildContext context, {double lado = 700}) async {
   final origen = await showModalBottomSheet<ImageSource>(
     context: context,
     backgroundColor: Marea.blanco,
@@ -63,7 +64,7 @@ Future<Uint8List?> tomarFoto(BuildContext context) async {
   );
   if (origen == null) return null;
   try {
-    final x = await ImagePicker().pickImage(source: origen, maxWidth: 700, maxHeight: 700, imageQuality: 65);
+    final x = await ImagePicker().pickImage(source: origen, maxWidth: lado, maxHeight: lado, imageQuality: 65);
     return x == null ? null : await x.readAsBytes();
   } catch (_) {
     if (context.mounted) {

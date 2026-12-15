@@ -10,7 +10,10 @@ import '../theme.dart';
 import '../utils/format.dart';
 import '../widgets/comunes.dart';
 import '../widgets/marca.dart';
+import '../widgets/respaldo.dart';
+import 'avisos.dart';
 import 'conectar.dart';
+import 'gastos_fijos.dart';
 
 class AjustesPage extends StatelessWidget {
   const AjustesPage({super.key});
@@ -27,6 +30,12 @@ class AjustesPage extends StatelessWidget {
           const SizedBox(height: 18),
           const TituloSeccion('Google Sheets'),
           _TarjetaSheets(),
+          const SizedBox(height: 22),
+          const TituloSeccion('Respaldo', subtitulo: 'Una copia completa, con o sin Google'),
+          const TarjetaRespaldo(),
+          const SizedBox(height: 22),
+          const TituloSeccion('Avisos y recordatorios'),
+          const AjustesDeAvisos(),
           const SizedBox(height: 22),
           const TituloSeccion('Mi negocio'),
           Tarjeta(
@@ -52,6 +61,17 @@ class AjustesPage extends StatelessWidget {
                 );
                 if (v != null) await s.cambiarNegocio(v);
               },
+            ),
+          ),
+          const SizedBox(height: 10),
+          Tarjeta(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: ListTile(
+              leading: const Icon(Icons.event_repeat_rounded, color: Marea.verde),
+              title: const Text('Gastos fijos', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('Renta, internet, sueldos…'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => abrirGastosFijos(context),
             ),
           ),
           const SizedBox(height: 22),
@@ -102,7 +122,7 @@ class AjustesPage extends StatelessWidget {
                 builder: (d) => AlertDialog(
                   title: const Text('¿Borrar los datos de este dispositivo?'),
                   content: const Text(
-                      'Se borrará la información guardada en este teléfono o navegador. Tu hoja de Google no se toca.'),
+                      'Se borrará la información guardada en este teléfono o navegador, incluidas tus notas, gastos fijos y fotos, que no están en Google. Si quieres conservarlas, guarda antes un respaldo. Tu hoja de Google no se toca.'),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
                     FilledButton(

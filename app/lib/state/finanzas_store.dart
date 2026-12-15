@@ -357,6 +357,33 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
     _enviarPronto();
   }
 
+  /// Agrega lo que falte de un respaldo; lo que ya existe no se toca.
+  /// Devuelve cuántos movimientos agregó.
+  Future<int> restaurar(List<Movimiento> movs, {required String negocio, required Catalogos cat}) async {
+    _movs.removeWhere((m) => m.demo);
+    if (modo == ModoDatos.ninguno) {
+      modo = ModoDatos.local;
+      this.negocio = negocio;
+      this.cat = cat;
+    }
+    final ids = {for (final m in _movs) m.id};
+    final nuevos = [for (final m in movs) if (ids.add(m.id)) m];
+    _movs.addAll(nuevos);
+    _ordenar();
+    if (conectado) _cola.addAll([for (final m in nuevos) _Op('alta', m.id, m)]);
+    await _guardar();
+    notifyListeners();
+    _enviarPronto();
+    return nuevos.length;
+  }
+
+  /// Marca un pendiente como cobrado o pagado hoy (cuando el dinero se movió).
+  Future<void> liquidar(Movimiento m) {
+    final antes = '${m.esIngreso ? 'Venta' : 'Gasto'} del ${m.fecha.day}/${m.fecha.month}/${m.fecha.year}';
+    return guardarMovimiento(m.copyWith(
+        pendiente: false, fecha: DateTime.now(), notas: m.notas.isEmpty ? antes : '${m.notas}\n$antes'));
+  }
+
   Future<Movimiento?> eliminar(String id) async {
     final i = _movs.indexWhere((x) => x.id == id);
     if (i < 0) return null;
@@ -367,6 +394,10 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
     _enviarPronto();
     return m;
   }
+
+  /// Categoría de ingreso para las ventas de productos.
+  String get categoriaVentas => cat.ingresos.firstWhere((c) => c.toLowerCase().contains('venta'),
+      orElse: () => cat.ingresos.isEmpty ? 'Ventas de productos' : cat.ingresos.first);
 
   Future<void> guardarCatalogos(Catalogos c) async {
     cat = c;

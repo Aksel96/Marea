@@ -8,6 +8,7 @@ import 'editor.dart';
 import 'inicio.dart';
 import 'inventario.dart';
 import 'movimientos.dart';
+import 'notas.dart';
 import 'surtir.dart';
 
 class Shell extends StatefulWidget {
@@ -22,10 +23,11 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final paginas = [
-      InicioPage(verTodos: () => setState(() => _i = 1), irSurtir: () => setState(() => _i = 3)),
+      InicioPage(verTodos: () => setState(() => _i = 1), irSurtir: () => setState(() => _i = 3), irAjustes: () => setState(() => _i = 5)),
       const MovimientosPage(),
       const InventarioPage(),
       const SurtirPage(),
+      const NotasPage(),
       const AjustesPage(),
     ];
     const destinos = [
@@ -33,6 +35,7 @@ class _ShellState extends State<Shell> {
       (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Movimientos'),
       (Icons.checkroom_outlined, Icons.checkroom_rounded, 'Inventario'),
       (Icons.shopping_cart_outlined, Icons.shopping_cart_rounded, 'Surtir'),
+      (Icons.sticky_note_2_outlined, Icons.sticky_note_2_rounded, 'Notas'),
       (Icons.tune_outlined, Icons.tune_rounded, 'Ajustes'),
     ];
     final ancho = MediaQuery.sizeOf(context).width;
@@ -69,10 +72,11 @@ class _ShellState extends State<Shell> {
       floatingActionButton: _i >= 2 ? null : fab,
       body: cuerpo,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _i,
+        // Ajustes no cabe abajo: se abre con el engrane de Inicio.
+        selectedIndex: _i == 5 ? 0 : _i,
         onDestinationSelected: (v) => setState(() => _i = v),
         destinations: [
-          for (final d in destinos) NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
+          for (final d in destinos.take(5)) NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
         ],
       ),
     );
