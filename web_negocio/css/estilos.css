@@ -102,23 +102,17 @@ section { scroll-margin-top: var(--barra); }
 .hero__texto p { margin: 10px 0 18px; font-size: 17px; max-width: 36ch; }
 .hero__acciones { display: flex; flex-wrap: wrap; gap: 10px; }
 .hero__acciones .boton { padding: 0 22px; }
-.sello {
   position: absolute; right: var(--margen); top: 40cqh; z-index: 4; width: 108px; height: 108px; border-radius: 50%;
   display: grid; place-content: center; text-align: center; text-decoration: none;
   background: var(--hilo); color: var(--tinta); box-shadow: inset 0 0 0 6px var(--hilo), inset 0 0 0 8px var(--tinta);
 }
-.sello span { font-weight: 700; font-size: 13px; line-height: 1.1; }
-.sello strong { font-family: var(--display); font-size: 32px; line-height: 1; }
 @media (min-width: 900px) {
   .hero__marca { font-size: 30cqw; }
   .hero__foto { height: 86cqh; left: 60%; max-width: 60cqw; }
   .hero__app { display: block; right: auto; left: calc(60% + 14cqh); bottom: 9cqh; width: 22cqh; }
   .hero__texto { right: auto; bottom: 0; max-width: 46%; background: none; padding-bottom: 56px; text-shadow: 0 2px 18px rgb(5 20 18 / .5); }
   .hero__texto h1 { font-size: clamp(64px, 7vw, 120px); }
-  .sello { width: 160px; height: 160px; right: 6vw; top: 24cqh; }
-  .sello span { font-size: 17px; }
-  .sello strong { font-size: 52px; }
-}
+      }
 
 /* ---------- Cinta (avanza con el scroll) ---------- */
 .cinta { overflow: hidden; background: var(--tinta); color: var(--salvia); }
@@ -167,10 +161,14 @@ section { scroll-margin-top: var(--barra); }
 .apanel:last-of-type { margin-bottom: 0; }
 .apanel--uno { background: var(--salvia-claro); color: var(--tinta); }
 .apanel--dos { background: var(--verde); color: var(--blanco); }
+.apanel--inv { background: var(--salvia); color: var(--tinta); }
+.apanel--surtir { background: var(--tinta); color: var(--blanco); }
 .apanel--tres { background: var(--terra); color: var(--blanco); }
 .apanel__grito { position: absolute; inset: 1cqh 0 auto; text-align: center; white-space: nowrap; font-family: var(--display); font-size: min(var(--f, 34cqw), 30cqh); line-height: .92; }
 .apanel--uno .apanel__grito { color: #B7C7B8; }
 .apanel--dos .apanel__grito { color: #2B5E58; }
+.apanel--inv .apanel__grito { color: #8EA48F; --f: 26cqw; --fd: 24cqw; }
+.apanel--surtir .apanel__grito { color: #1F3A36; }
 .apanel--tres .apanel__grito { color: #C77A60; --f: 26cqw; --fd: 24cqw; }
 .apanel__escena { position: absolute; inset: 18cqh 0 auto; height: 52cqh; display: flex; justify-content: center; align-items: flex-end; gap: 3cqw; }
 .tel {

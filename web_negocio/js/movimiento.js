@@ -17,11 +17,10 @@
     gsap.ticker.lagSmoothing(0);
   }
 
-  // Portada: el nombre baja más lento, la foto se acerca y el sello se va.
+  // Portada: el nombre baja más lento, la foto se acerca.
   const salida = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true };
   gsap.to('.hero__marca', { yPercent: 45, ease: 'none', scrollTrigger: salida });
   gsap.to('.hero__foto', { scale: 1.1, ease: 'none', scrollTrigger: salida });
-  gsap.to('.sello', { yPercent: -120, rotation: 25, ease: 'none', scrollTrigger: salida });
 
   // Entrada de las letras del nombre
   gsap.from('.hero__marca span', { yPercent: 40, opacity: 0, duration: 0.9, stagger: 0.08, ease: 'power3.out' });
