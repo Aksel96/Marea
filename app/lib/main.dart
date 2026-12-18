@@ -8,6 +8,7 @@ import 'screens/bienvenida.dart';
 import 'screens/elegir_hoja.dart';
 import 'screens/shell.dart';
 import 'state/agenda_store.dart';
+import 'state/caja_store.dart';
 import 'state/finanzas_store.dart';
 import 'state/inventario_store.dart';
 import 'state/surtir_store.dart';
@@ -23,6 +24,7 @@ Future<void> main() async {
   final inventario = InventarioStore(store, surtir);
   final agenda = AgendaStore(store);
   final tickets = TicketsStore(store);
+  final caja = CajaStore(store);
   runApp(MultiProvider(
     providers: [
       ChangeNotifierProvider.value(value: store),
@@ -30,10 +32,11 @@ Future<void> main() async {
       ChangeNotifierProvider.value(value: inventario),
       ChangeNotifierProvider.value(value: agenda),
       ChangeNotifierProvider.value(value: tickets),
+      ChangeNotifierProvider.value(value: caja),
     ],
     child: const MareaApp(),
   ));
-  await Future.wait([store.cargar(), surtir.cargar(), inventario.cargar(), agenda.cargar(), tickets.cargar()]);
+  await Future.wait([store.cargar(), surtir.cargar(), inventario.cargar(), agenda.cargar(), tickets.cargar(), caja.cargar()]);
   await tickets.limpiar();
 }
 

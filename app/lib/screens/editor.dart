@@ -8,8 +8,13 @@ import '../models/movimiento.dart';
 import '../state/finanzas_store.dart';
 import '../state/tickets_store.dart';
 import '../theme.dart';
+import '../utils/cuentas.dart';
 import '../utils/format.dart';
+import '../widgets/pago.dart';
 import '../widgets/foto_producto.dart';
+import 'clientes.dart';
+import 'comprobante.dart';
+import 'devolucion.dart';
 
 Future<void> abrirEditor(BuildContext context, {Movimiento? existente, TipoMov tipo = TipoMov.ingreso}) {
   final ancho = MediaQuery.sizeOf(context).width;
@@ -147,19 +152,78 @@ class _EditorMovimientoState extends State<EditorMovimiento> {
     ));
   }
 
+  /// Cierra el editor y sigue con otra pantalla (comprobante, devolución…).
+  void _despues(String accion) {
+    final s = context.read<FinanzasStore>();
+    final m = s.movimientos.where((x) => x.id == widget.existente!.id).firstOrNull ?? widget.existente!;
+    final nav = Navigator.of(context);
+    nav.pop();
+    final c = nav.context;
+    switch (accion) {
+      case 'comprobante':
+        final folio = folioDe(m);
+        final movs = folio == null ? [m] : [for (final x in s.movimientos.reversed) if (folioDe(x) == folio) x];
+        final k = claveNombre(m.contraparte);
+        final saldo = k.isEmpty
+            ? null
+            : centavos(s.movimientos
+                .where((x) => x.pendiente && x.esIngreso && claveNombre(x.contraparte) == k)
+                .fold<double>(0, (a, x) => a + x.monto));
+        nav.push(MaterialPageRoute(
+            builder: (_) => ComprobantePage(datos: DatosComprobante.deMovimientos(s.negocio, movs, saldo: saldo))));
+      case 'devolucion':
+        abrirDevolucion(c, m);
+      case 'pago':
+        registrarPago(c, [m]);
+      case 'ficha':
+        nav.push(MaterialPageRoute(builder: (_) => FichaPage(clave: claveNombre(m.contraparte))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<FinanzasStore>();
     final ingreso = _tipo == TipoMov.ingreso;
+    final ex = widget.existente;
     final color = ingreso ? Marea.ingreso : Marea.gasto;
     final cats = ingreso ? s.cat.ingresos : s.cat.gastos;
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 14, 8, 0),
         child: Row(children: [
-          Text(widget.existente == null ? 'Nuevo movimiento' : 'Editar movimiento',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          const Spacer(),
+          Expanded(
+            child: Text(widget.existente == null ? 'Nuevo movimiento' : 'Editar movimiento',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          ),
+          if (ex != null && (ex.esIngreso || ex.pendiente || ex.contraparte.trim().isNotEmpty))
+            PopupMenuButton<String>(
+              key: const Key('mas-editor'),
+              tooltip: 'Más opciones',
+              icon: const Icon(Icons.more_vert_rounded),
+              onSelected: _despues,
+              itemBuilder: (_) => [
+                if (ex.esIngreso)
+                  const PopupMenuItem(
+                      value: 'comprobante',
+                      child: ListTile(leading: Icon(Icons.receipt_long_rounded), title: Text('Enviar comprobante'))),
+                if (ex.pendiente)
+                  const PopupMenuItem(
+                      value: 'pago',
+                      child: ListTile(leading: Icon(Icons.payments_rounded), title: Text('Registrar pago o abono'))),
+                if (ex.esIngreso)
+                  const PopupMenuItem(
+                      value: 'devolucion',
+                      child: ListTile(leading: Icon(Icons.undo_rounded), title: Text('Devolución'))),
+                if (ex.contraparte.trim().isNotEmpty)
+                  PopupMenuItem(
+                      value: 'ficha',
+                      child: ListTile(
+                          leading: const Icon(Icons.person_rounded),
+                          title: Text('Ver a ${ex.contraparte}', maxLines: 1, overflow: TextOverflow.ellipsis))),
+              ],
+            ),
           if (widget.existente != null)
             IconButton(
                 tooltip: 'Eliminar',

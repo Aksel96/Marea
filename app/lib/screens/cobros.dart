@@ -10,6 +10,8 @@ import '../utils/cobranza.dart';
 import '../utils/format.dart';
 import '../widgets/campos.dart';
 import '../widgets/comunes.dart';
+import '../widgets/pago.dart';
+import 'clientes.dart';
 import 'editor.dart';
 
 Future<void> abrirCobros(BuildContext context, {bool pagar = false}) =>
@@ -77,16 +79,6 @@ class TarjetaCobro extends StatelessWidget {
   const TarjetaCobro({super.key, required this.m});
   final Movimiento m;
 
-  Future<void> _liquidar(BuildContext context) async {
-    final s = context.read<FinanzasStore>();
-    final messenger = ScaffoldMessenger.of(context);
-    await s.liquidar(m);
-    messenger.showSnackBar(SnackBar(
-      content: Text('${dinero(m.monto)} ${m.esIngreso ? 'cobrado' : 'pagado'} hoy'),
-      action: SnackBarAction(label: 'Deshacer', textColor: Marea.salvia, onPressed: () => s.guardarMovimiento(m)),
-    ));
-  }
-
   Future<void> _recordar(BuildContext context) async {
     final a = context.read<AgendaStore>();
     final d = await pedirFechaHora(context, inicial: a.cobro(m.id));
@@ -109,8 +101,19 @@ class TarjetaCobro extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(m.contraparte.isEmpty ? m.concepto : m.contraparte,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                if (m.contraparte.isEmpty)
+                  Text(m.concepto, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5))
+                else
+                  // El nombre lleva a la ficha con todo lo de esa persona.
+                  GestureDetector(
+                    onTap: () => abrirFicha(context, m.contraparte),
+                    child: Text(m.contraparte,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15.5,
+                            decoration: TextDecoration.underline,
+                            decorationColor: Marea.linea)),
+                  ),
                 const SizedBox(height: 2),
                 Text(
                   [
@@ -139,7 +142,8 @@ class TarjetaCobro extends StatelessWidget {
           if (m.esIngreso)
             TextButton.icon(
               key: Key('whatsapp-${m.id}'),
-              onPressed: () => abrirHoja<void>(context, _MensajeCobro(m: m)),
+              onPressed: () => abrirHoja<void>(context,
+                  MensajeCobro(cliente: m.contraparte, texto: mensajeCobro(m, context.read<FinanzasStore>().negocio))),
               icon: const Icon(Icons.chat_rounded, size: 19),
               label: const Text('Cobrar por WhatsApp'),
             ),
@@ -152,9 +156,9 @@ class TarjetaCobro extends StatelessWidget {
           TextButton.icon(
             key: Key('liquidar-${m.id}'),
             style: TextButton.styleFrom(foregroundColor: Marea.ingreso),
-            onPressed: () => _liquidar(context),
+            onPressed: () => registrarPago(context, [m]),
             icon: const Icon(Icons.check_circle_rounded, size: 19),
-            label: Text(m.esIngreso ? 'Ya me pagó' : 'Ya lo pagué'),
+            label: const Text('Registrar pago'),
           ),
         ]),
       ]),
@@ -163,17 +167,16 @@ class TarjetaCobro extends StatelessWidget {
 }
 
 /// Deja revisar el mensaje antes de abrir WhatsApp; lo envía el usuario.
-class _MensajeCobro extends StatefulWidget {
-  const _MensajeCobro({required this.m});
-  final Movimiento m;
+class MensajeCobro extends StatefulWidget {
+  const MensajeCobro({super.key, required this.cliente, required this.texto});
+  final String cliente, texto;
   @override
-  State<_MensajeCobro> createState() => _MensajeCobroState();
+  State<MensajeCobro> createState() => _MensajeCobroState();
 }
 
-class _MensajeCobroState extends State<_MensajeCobro> {
-  late final _tel = TextEditingController(text: context.read<AgendaStore>().telefono(widget.m.contraparte));
-  late final _texto =
-      TextEditingController(text: mensajeCobro(widget.m, context.read<FinanzasStore>().negocio));
+class _MensajeCobroState extends State<MensajeCobro> {
+  late final _tel = TextEditingController(text: context.read<AgendaStore>().telefono(widget.cliente));
+  late final _texto = TextEditingController(text: widget.texto);
   String? _err;
 
   @override
@@ -197,7 +200,7 @@ class _MensajeCobroState extends State<_MensajeCobro> {
     try {
       ok = await launchUrl(enlaceWhatsApp(tel, _texto.text), mode: LaunchMode.externalApplication);
     } catch (_) {}
-    await a.guardarTelefono(widget.m.contraparte, tel);
+    await a.guardarTelefono(widget.cliente, tel);
     nav.pop();
     if (!ok) messenger.showSnackBar(const SnackBar(content: Text('No se pudo abrir WhatsApp.')));
   }

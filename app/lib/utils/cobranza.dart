@@ -16,6 +16,15 @@ String? telefonoWhatsApp(String t) {
 Uri enlaceWhatsApp(String telefono, String mensaje) =>
     Uri.parse('https://wa.me/${telefonoWhatsApp(telefono) ?? ''}?text=${Uri.encodeComponent(mensaje)}');
 
+/// Para cobrar de una vez todo lo que debe un cliente.
+String mensajeCobroTotal(String cliente, double total, String negocio) {
+  final nombre = cliente.trim().split(' ').first;
+  return 'Hola${nombre.isEmpty ? '' : ' $nombre'}, '
+      '${negocio.isEmpty ? '' : 'te escribo de $negocio. '}'
+      'Te recuerdo con gusto tu saldo pendiente de ${dinero(total)}. '
+      '¡Muchas gracias!';
+}
+
 String mensajeCobro(Movimiento m, String negocio) {
   final nombre = m.contraparte.trim().split(' ').first;
   return 'Hola${nombre.isEmpty ? '' : ' $nombre'}, '

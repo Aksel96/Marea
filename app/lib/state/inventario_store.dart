@@ -12,6 +12,7 @@ import '../models/producto.dart';
 import '../services/fotos/almacen.dart';
 import '../services/inventario_sheets.dart';
 import '../services/sheets_service.dart';
+import '../utils/cuentas.dart';
 import 'finanzas_store.dart';
 import 'surtir_store.dart';
 
@@ -466,11 +467,14 @@ class InventarioStore extends ChangeNotifier {
     bool pendiente = false,
     bool registrarIngreso = true,
     DateTime? fecha,
+    double? total, // con descuento: el importe exacto de la línea
+    String nota = '',
   }) async {
     if (cantidad <= 0) return null;
     final f = fecha ?? DateTime.now();
+    final importe = centavos(total ?? cantidad * precioUnitario);
     Movimiento? m;
-    if (registrarIngreso && precioUnitario * cantidad > 0) {
+    if (registrarIngreso && importe > 0) {
       m = Movimiento(
         id: finanzas.nuevoId(),
         fecha: f,
@@ -481,8 +485,8 @@ class InventarioStore extends ChangeNotifier {
         contraparte: cliente.trim(),
         metodo: metodoPago,
         pendiente: pendiente,
-        monto: double.parse((cantidad * precioUnitario).toStringAsFixed(2)),
-        notas: p.codigo.isEmpty ? '' : 'Código ${p.codigo}',
+        monto: importe,
+        notas: [if (p.codigo.isNotEmpty) 'Código ${p.codigo}', if (nota.isNotEmpty) nota].join('\n'),
       );
       await finanzas.guardarMovimiento(m);
     }
@@ -490,27 +494,70 @@ class InventarioStore extends ChangeNotifier {
       id: _id('vt'),
       fecha: f,
       cantidad: cantidad,
-      precioUnitario: precioUnitario,
+      precioUnitario: total == null ? precioUnitario : centavos(importe / cantidad),
       movimientoId: m?.id,
     ));
     await _guardar();
     return m;
   }
 
+  /// La venta de inventario que registró un movimiento, si la hay.
+  ({Producto producto, VentaProducto venta})? ventaDe(String movimientoId) {
+    for (final p in _productos) {
+      for (final v in p.ventas) {
+        if (v.movimientoId == movimientoId) return (producto: p, venta: v);
+      }
+    }
+    return null;
+  }
+
+  /// Regresa piezas vendidas a la existencia (por una devolución).
+  Future<void> regresarPiezas(Producto p, VentaProducto v, int piezas) async {
+    final i = p.ventas.indexWhere((x) => x.id == v.id);
+    if (i < 0 || piezas <= 0) return;
+    final quedan = v.cantidad - piezas;
+    if (quedan <= 0) {
+      p.ventas.removeAt(i);
+    } else {
+      p.ventas[i] = VentaProducto(
+          id: v.id, fecha: v.fecha, cantidad: quedan, precioUnitario: v.precioUnitario, movimientoId: v.movimientoId);
+    }
+    await _guardar();
+  }
+
+  /// Deshace [regresarPiezas]: deja la venta como estaba.
+  Future<void> reponerVenta(Producto p, VentaProducto v) async {
+    p.ventas
+      ..removeWhere((x) => x.id == v.id)
+      ..add(v);
+    await _guardar();
+  }
+
   /// Cobra todo lo de la venta rápida: un movimiento por artículo, para poder
-  /// cancelar uno solo después.
-  Future<void> cobrar(Carrito c, {String metodoPago = '', String cliente = '', bool pendiente = false}) async {
-    for (final l in [...c.lineas]) {
+  /// cancelar uno solo después. Todos llevan el mismo folio en las notas, así
+  /// se puede rehacer el comprobante. El descuento se reparte entre los artículos.
+  Future<({String folio, List<Movimiento> movimientos})> cobrar(Carrito c,
+      {String metodoPago = '', String cliente = '', bool pendiente = false, double descuento = 0}) async {
+    final folio = 'V-${_uuid.v4().substring(0, 6).toUpperCase()}';
+    final lineas = [...c.lineas];
+    final importes = repartirDescuento([for (final l in lineas) centavos(l.total)], descuento);
+    final nota = [lineaFolio(folio), if (descuento > 0) 'Descuento en la venta: ${centavos(descuento).toStringAsFixed(2)}'].join('\n');
+    final movs = <Movimiento>[];
+    for (var i = 0; i < lineas.length; i++) {
+      final l = lineas[i];
       final p = l.producto;
       if (p != null) {
-        await vender(p,
+        final m = await vender(p,
             cantidad: l.cantidad,
             precioUnitario: l.precio,
+            total: importes[i],
             metodoPago: metodoPago,
             cliente: cliente,
-            pendiente: pendiente);
-      } else {
-        await finanzas.guardarMovimiento(Movimiento(
+            pendiente: pendiente,
+            nota: nota);
+        if (m != null) movs.add(m);
+      } else if (importes[i] > 0) {
+        final m = Movimiento(
           id: finanzas.nuevoId(),
           fecha: DateTime.now(),
           tipo: TipoMov.ingreso,
@@ -519,10 +566,14 @@ class InventarioStore extends ChangeNotifier {
           contraparte: cliente.trim(),
           metodo: metodoPago,
           pendiente: pendiente,
-          monto: double.parse(l.total.toStringAsFixed(2)),
-        ));
+          monto: importes[i],
+          notas: nota,
+        );
+        await finanzas.guardarMovimiento(m);
+        movs.add(m);
       }
     }
+    return (folio: folio, movimientos: movs);
   }
 
   /// Agrega del respaldo los productos que falten y recupera las fotos perdidas.

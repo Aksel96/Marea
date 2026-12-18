@@ -14,6 +14,7 @@ import '../models/movimiento.dart';
 import '../services/google_auth.dart';
 import '../services/google_redireccion.dart';
 import '../services/sheets_service.dart';
+import '../utils/cuentas.dart';
 import 'demo.dart';
 
 enum ModoDatos { ninguno, local, sheets }
@@ -375,6 +376,52 @@ class FinanzasStore extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
     _enviarPronto();
     return nuevos.length;
+  }
+
+  /// Guarda varios cambios de una vez (un solo aviso a la pantalla).
+  Future<void> guardarVarios(List<Movimiento> lista, {List<String> borrar = const []}) async {
+    for (final m in lista) {
+      final i = _movs.indexWhere((x) => x.id == m.id);
+      i >= 0 ? _movs[i] = m : _movs.add(m);
+      if (conectado) _cola.add(_Op(i >= 0 ? 'cambio' : 'alta', m.id, m));
+    }
+    for (final id in borrar) {
+      final i = _movs.indexWhere((x) => x.id == id);
+      if (i < 0) continue;
+      _movs.removeAt(i);
+      if (conectado) _cola.add(_Op('baja', id));
+    }
+    _ordenar();
+    await _guardar();
+    notifyListeners();
+    _enviarPronto();
+  }
+
+  /// Registra un pago (completo o un abono) sobre los pendientes, del más
+  /// antiguo al más reciente. Devuelve cómo deshacerlo.
+  Future<({PlanPago plan, Future<void> Function() deshacer})> registrarPago(
+    List<Movimiento> pendientes,
+    double monto, {
+    String metodo = '',
+    DateTime? fecha,
+  }) async {
+    final antes = [for (final m in pendientes) m];
+    final plan = planearPago(pendientes, monto, fecha: fecha ?? DateTime.now(), metodo: metodo, nuevoId: nuevoId);
+    await guardarVarios([...plan.cambios, ...plan.nuevos]);
+    final tocados = {for (final m in plan.cambios) m.id};
+    return (
+      plan: plan,
+      deshacer: () => guardarVarios([for (final m in antes) if (tocados.contains(m.id)) m],
+          borrar: [for (final m in plan.nuevos) m.id]),
+    );
+  }
+
+  /// Agrega una categoría de gasto si todavía no existe (p. ej. "Devoluciones").
+  Future<String> asegurarCategoriaGasto(String nombre) async {
+    final ya = cat.gastos.where((c) => c.toLowerCase() == nombre.toLowerCase()).firstOrNull;
+    if (ya != null) return ya;
+    await guardarCatalogos(Catalogos(ingresos: cat.ingresos, gastos: [...cat.gastos, nombre], metodos: cat.metodos));
+    return nombre;
   }
 
   /// Marca un pendiente como cobrado o pagado hoy (cuando el dinero se movió).

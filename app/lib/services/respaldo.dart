@@ -6,6 +6,7 @@ import '../models/movimiento.dart';
 import '../models/producto.dart';
 import '../models/surtido.dart';
 import '../state/agenda_store.dart';
+import '../state/caja_store.dart';
 import '../state/finanzas_store.dart';
 import '../state/inventario_store.dart';
 import '../state/surtir_store.dart';
@@ -15,7 +16,7 @@ import '../utils/repeticion.dart';
 /// Un respaldo ya leído y validado, listo para restaurarse.
 class Respaldo {
   Respaldo._(this.fecha, this.negocio, this.cat, this.movimientos, this.productos, this.surtidos, this.agenda,
-      this.fotos, this.tickets);
+      this.fotos, this.tickets, this.cortes);
 
   final DateTime fecha;
   final String negocio;
@@ -25,6 +26,7 @@ class Respaldo {
   final List<Surtido> surtidos;
   final DatosAgenda agenda;
   final Map<String, Uint8List> fotos, tickets;
+  final List<Corte> cortes;
 
   static const version = 1;
 
@@ -62,6 +64,7 @@ class Respaldo {
         agenda,
         imagenes('fotos'),
         imagenes('tickets'),
+        CajaStore.leer(j['caja']),
       );
     } catch (_) {
       throw const FormatException('El respaldo está dañado o incompleto. No se cambió nada.');
@@ -70,12 +73,13 @@ class Respaldo {
 }
 
 class ServicioRespaldo {
-  ServicioRespaldo(this.finanzas, this.surtir, this.inventario, this.agenda, this.tickets);
+  ServicioRespaldo(this.finanzas, this.surtir, this.inventario, this.agenda, this.tickets, {this.caja});
   final FinanzasStore finanzas;
   final SurtirStore surtir;
   final InventarioStore inventario;
   final AgendaStore agenda;
   final TicketsStore tickets;
+  final CajaStore? caja;
 
   Future<Uint8List> crear() async {
     final fotos = <String, String>{}, comprobantes = <String, String>{};
@@ -97,6 +101,7 @@ class ServicioRespaldo {
       'productos': [for (final p in inventario.productos) p.toJson()],
       'surtidos': surtir.exportar(),
       'agenda': agenda.exportar(),
+      if (caja != null) 'caja': caja!.exportar(),
       'fotos': fotos,
       'tickets': comprobantes,
     }));
@@ -110,6 +115,7 @@ class ServicioRespaldo {
     final m = await finanzas.restaurar(r.movimientos, negocio: r.negocio, cat: r.cat);
     final p = await inventario.restaurar(r.productos, r.fotos);
     await surtir.restaurar(r.surtidos);
+    await caja?.restaurar(r.cortes);
     var perdidas = r.fotos.keys.where((id) => !(inventario.porId(id)?.tieneFoto ?? true)).length;
     for (final e in r.tickets.entries) {
       if (!tickets.tiene(e.key) && !await tickets.poner(e.key, e.value)) perdidas++;

@@ -16,7 +16,11 @@ Herramienta de **MARÍA Finanzas & Negocios**.
 | **Surtir** | “Modo surtir” para cuando sales a comprar mercancía: escribes con cuánto sales, anotas cada compra (monto, qué, cantidad, dónde) y ves en todo momento cuánto te queda o si te pasaste. Al terminar, el total se registra como un gasto en Movimientos (y de ahí a Google Sheets) con el detalle de lo comprado en las notas. Guarda el historial de surtidos. |
 | **Venta rápida** | La cámara se queda abierta: cada código suma una pieza. También se busca por nombre, se usa un lector USB/Bluetooth o se cobra un artículo suelto. Calcula el cambio y baja el inventario. |
 | **Notas** | Pedidos (cliente, total, anticipo, entrega), recordatorios con fecha, hora y repetición, y notas libres con lista. Al entregar un pedido ofrece registrar la venta. |
-| **Pendientes de pago** | Lo que te deben y lo que debes (toca “Te deben” o “Debes” en Inicio). Mensaje de cobro por WhatsApp, recordatorio con fecha y “Ya me pagó”, que lo registra con la fecha de hoy. |
+| **Pendientes de pago** | Lo que te deben y lo que debes (toca “Te deben” o “Debes” en Inicio). Mensaje de cobro por WhatsApp, recordatorio con fecha y “Registrar pago”: si pagan menos, es un **abono** y el resto sigue pendiente. |
+| **Clientes** | Clientes y proveedores, armados con los nombres de los movimientos. Ficha con lo que debe (pagar o abonar todo de una vez, del más antiguo al más reciente), lo que ha comprado, sus pedidos, su teléfono y su historial. |
+| **Corte de caja** | Abres con el efectivo inicial; cuenta las ventas y gastos cobrados o pagados en efectivo; al cerrar escribes lo que contaste y te dice si sobra o falta. Guarda el historial de cortes. |
+| **Comprobantes** | Comprobante de venta o de pago (no fiscal) como imagen o como texto para WhatsApp: al terminar una venta rápida, al registrar un pago o desde el menú ⋮ de una venta. |
+| **Devoluciones y descuentos** | Descuento en pesos o porcentaje en la venta rápida, repartido entre los artículos. Devolución desde el menú ⋮ de una venta: regresa piezas al inventario y registra el reembolso como gasto en “Devoluciones” (si aún no la pagaban, sólo baja lo que te deben). |
 | **Gastos fijos** | Renta, internet, sueldos… cada semana, quincena, mes o año. Se registran solos al abrir la app cuando llega la fecha, como pagados o por pagar. |
 | **Avisos** | Campana en Inicio con lo que toca hoy y productos por agotarse, más notificaciones del teléfono. |
 | **Ajustes** | Respaldo, avisos, conexión con Google Sheets (abrir hoja, sincronizar, reconectar, desconectar), nombre del negocio y edición de categorías y formas de pago. En el teléfono se abre con el engrane de Inicio. |
@@ -26,7 +30,8 @@ En cada movimiento se puede guardar además la **foto del ticket** o comprobante
 ### Qué se guarda dónde
 
 * **En la hoja de Google:** movimientos, catálogos e inventario.
-* **Sólo en el dispositivo:** notas, pedidos, recordatorios, gastos fijos, surtidos y todas las fotos.
+* **Sólo en el dispositivo:** notas, pedidos, recordatorios, gastos fijos, surtidos, cortes de caja, teléfonos de clientes y todas las fotos.
+* Los abonos, devoluciones y descuentos son movimientos normales, así que sí llegan a la hoja.
 * **Archivo de respaldo** (Ajustes › Respaldo): todo lo anterior en un `.json` sin cifrar. Restaurar agrega lo
   que falte y nunca borra ni reemplaza lo que ya hay; lo que se borró después del respaldo vuelve a aparecer.
 * En el navegador caben unos 5 MB en total; para guardar muchas fotos conviene la app del teléfono.
@@ -60,7 +65,7 @@ permiso de alarmas exactas). En el navegador sólo suenan mientras la página es
 
 ```bash
 flutter pub get
-flutter test                      # 64 pruebas, incluida una hoja de Google simulada
+flutter test                      # 80 pruebas, incluida una hoja de Google simulada
 flutter run -d chrome --web-port 7357 \
   --dart-define=GOOGLE_CLIENT_ID=TU_ID_WEB.apps.googleusercontent.com
 ```
@@ -115,6 +120,8 @@ lib/
   state/surtir_store.dart     modo surtir: surtido en curso, compras e historial
   state/agenda_store.dart     notas, gastos fijos, cobros por recordar y plan de avisos
   state/tickets_store.dart    fotos de tickets
+  state/caja_store.dart       cortes de caja
+  utils/cuentas.dart          clientes, reparto de pagos y abonos, descuentos y folios
   services/avisos/            qué avisar (plan.dart) y cómo (notificador.dart)
   services/respaldo.dart      crear, validar y restaurar el archivo de respaldo
   state/demo.dart             datos ficticios de demostración

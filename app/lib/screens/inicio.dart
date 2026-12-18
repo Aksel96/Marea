@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/movimiento.dart';
+import '../state/caja_store.dart';
 import '../state/finanzas_store.dart';
 import '../state/surtir_store.dart';
 import '../theme.dart';
@@ -9,6 +10,8 @@ import '../utils/format.dart';
 import '../widgets/comunes.dart';
 import '../widgets/graficas.dart';
 import 'avisos.dart';
+import 'caja.dart';
+import 'clientes.dart';
 import 'cobros.dart';
 import 'editor.dart';
 import 'gastos_fijos.dart';
@@ -60,6 +63,30 @@ class InicioPage extends StatelessWidget {
             fondo: Marea.pendienteSuave,
             color: Marea.pendiente,
             onTap: () => abrirGastosFijos(context),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(
+          child: _BotonGrande(
+            key: const Key('clientes'),
+            icono: Icons.people_alt_rounded,
+            texto: 'Clientes',
+            fondo: Marea.beige,
+            color: Marea.verde,
+            onTap: () => abrirClientes(context),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _BotonGrande(
+            key: const Key('corte-caja'),
+            icono: Icons.point_of_sale_rounded,
+            texto: context.select<CajaStore, bool>((c) => c.abierta != null) ? 'Caja abierta' : 'Corte de caja',
+            fondo: Marea.ingresoSuave,
+            color: Marea.ingreso,
+            onTap: () => abrirCaja(context),
           ),
         ),
       ]),

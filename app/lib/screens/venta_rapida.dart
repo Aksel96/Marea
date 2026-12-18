@@ -8,11 +8,13 @@ import '../models/producto.dart';
 import '../state/finanzas_store.dart';
 import '../state/inventario_store.dart';
 import '../theme.dart';
+import '../utils/cuentas.dart';
 import '../utils/format.dart';
 import '../widgets/campos.dart';
 import '../widgets/comunes.dart';
 import '../widgets/escaner.dart';
 import '../widgets/foto_producto.dart';
+import 'comprobante.dart';
 import 'producto_editor.dart';
 
 Future<void> abrirVentaRapida(BuildContext context) =>
@@ -151,16 +153,22 @@ class _VentaRapidaPageState extends State<VentaRapidaPage> {
 
   Future<void> _cobrar() async {
     _ocupado = true;
-    final total = _carrito.total;
-    final messenger = ScaffoldMessenger.of(context);
-    final listo = await abrirHoja<bool>(context, _Cobrar(carrito: _carrito));
+    await abrirHoja<void>(
+        context,
+        _Cobrar(
+          carrito: _carrito,
+          // En cuanto se registra se vacía el carrito: aunque se cierre la hoja,
+          // no se puede cobrar dos veces.
+          alCobrar: () {
+            if (mounted) {
+              setState(() {
+                _carrito.lineas.clear();
+                _ultimo = null;
+              });
+            }
+          },
+        ));
     _ocupado = false;
-    if (listo != true || !mounted) return;
-    setState(() {
-      _carrito.lineas.clear();
-      _ultimo = null;
-    });
-    messenger.showSnackBar(SnackBar(content: Text('Venta de ${dinero(total)} registrada')));
   }
 
   Future<bool> _confirmarSalida() async {
@@ -348,10 +356,14 @@ class _Linea extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w700)),
-                Row(children: [
-                  Text('${dinero(l.precio)} c/u ', style: const TextStyle(color: Marea.gris, fontSize: 12.5)),
-                  const Icon(Icons.edit_rounded, size: 13, color: Marea.gris),
-                ]),
+                Text.rich(
+                  TextSpan(text: '${dinero(l.precio)} c/u ', children: const [
+                    WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Icon(Icons.edit_rounded, size: 13, color: Marea.gris)),
+                  ]),
+                  style: const TextStyle(color: Marea.gris, fontSize: 12.5),
+                ),
                 if (l.rebasa)
                   Text(
                       l.producto!.existencia <= 0
@@ -381,8 +393,9 @@ class _Linea extends StatelessWidget {
 }
 
 class _Cobrar extends StatefulWidget {
-  const _Cobrar({required this.carrito});
+  const _Cobrar({required this.carrito, required this.alCobrar});
   final Carrito carrito;
+  final VoidCallback alCobrar;
   @override
   State<_Cobrar> createState() => _CobrarState();
 }
@@ -391,29 +404,104 @@ class _CobrarState extends State<_Cobrar> {
   late String? _metodo = context.read<FinanzasStore>().cat.metodos.firstOrNull;
   final _recibido = TextEditingController();
   final _cliente = TextEditingController();
+  final _descuento = TextEditingController();
   bool _debe = false;
   bool _guardando = false;
+  bool _conDescuento = false, _porciento = false;
+  late final List<LineaCarrito> _lineas; // copia para el comprobante: el carrito se vacía al cobrar
+  ({String folio, double descuento, double total})? _hecho;
+
+  @override
+  void initState() {
+    super.initState();
+    _lineas = [...widget.carrito.lineas];
+  }
 
   @override
   void dispose() {
     _recibido.dispose();
     _cliente.dispose();
+    _descuento.dispose();
     super.dispose();
+  }
+
+  double get _subtotal => centavos(widget.carrito.total);
+
+  /// El descuento en pesos (si es porcentaje, ya convertido).
+  double get _montoDescuento {
+    if (!_conDescuento) return 0;
+    final v = leerMonto(_descuento.text) ?? 0;
+    final d = _porciento ? _subtotal * v / 100 : v;
+    return centavos(d.clamp(0, _subtotal).toDouble());
   }
 
   Future<void> _confirmar() async {
     if (_guardando) return; // un doble toque no cobra dos veces
     setState(() => _guardando = true);
-    final nav = Navigator.of(context);
-    await context.read<InventarioStore>().cobrar(widget.carrito,
-        metodoPago: _debe ? '' : (_metodo ?? ''), cliente: _cliente.text, pendiente: _debe);
-    nav.pop(true);
+    // Antes de cobrar: al registrarse, el carrito se vacía.
+    final d = _montoDescuento;
+    final total = centavos(_subtotal - d);
+    final r = await context.read<InventarioStore>().cobrar(widget.carrito,
+        metodoPago: _debe ? '' : (_metodo ?? ''), cliente: _cliente.text, pendiente: _debe, descuento: d);
+    widget.alCobrar();
+    if (mounted) setState(() => _hecho = (folio: r.folio, descuento: d, total: total));
+  }
+
+  Widget _listo(BuildContext context) {
+    final h = _hecho!;
+    final s = context.read<FinanzasStore>();
+    final recibido = leerMonto(_recibido.text);
+    final cambio = !_debe && _metodo == 'Efectivo' && recibido != null && recibido > h.total ? recibido - h.total : null;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Icon(Icons.check_circle_rounded, color: Marea.ingreso, size: 48),
+      const SizedBox(height: 6),
+      Text(_debe ? 'Fiado registrado' : 'Venta registrada',
+          textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+      Text(dinero(h.total), textAlign: TextAlign.center, style: const TextStyle(color: Marea.gris, fontSize: 16)),
+      if (cambio != null) ...[
+        const SizedBox(height: 8),
+        Text('Su cambio: ${dinero(cambio)}',
+            textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+      ],
+      const SizedBox(height: 18),
+      FilledButton.icon(
+        key: const Key('comprobante-venta'),
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+        onPressed: () {
+          final k = claveNombre(_cliente.text);
+          final saldo = k.isEmpty
+              ? null
+              : centavos(s.movimientos
+                  .where((m) => m.pendiente && m.esIngreso && claveNombre(m.contraparte) == k)
+                  .fold<double>(0, (a, m) => a + m.monto));
+          final d = DatosComprobante.deVenta(
+            negocio: s.negocio,
+            folio: h.folio,
+            lineas: _lineas,
+            descuento: h.descuento,
+            cliente: _cliente.text,
+            metodo: _debe ? '' : (_metodo ?? ''),
+            pendiente: _debe,
+            saldo: saldo,
+          );
+          final nav = Navigator.of(context);
+          nav.pop();
+          nav.push(MaterialPageRoute(builder: (_) => ComprobantePage(datos: d)));
+        },
+        icon: const Icon(Icons.receipt_long_rounded),
+        label: const Text('Enviar comprobante'),
+      ),
+      const SizedBox(height: 8),
+      TextButton(
+          key: const Key('nueva-venta'), onPressed: () => Navigator.pop(context), child: const Text('Nueva venta')),
+    ]);
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_hecho != null) return SingleChildScrollView(padding: const EdgeInsets.all(20), child: _listo(context));
     final metodos = context.watch<FinanzasStore>().cat.metodos;
-    final total = widget.carrito.total;
+    final total = centavos(_subtotal - _montoDescuento);
     final recibido = leerMonto(_recibido.text);
     final cambio = recibido == null ? null : recibido - total;
     return SingleChildScrollView(
@@ -423,6 +511,57 @@ class _CobrarState extends State<_Cobrar> {
         Text(dinero(total),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: Marea.ingreso)),
+        if (_montoDescuento > 0)
+          Text('${dinero(_subtotal)} − ${dinero(_montoDescuento)} de descuento',
+              textAlign: TextAlign.center, style: const TextStyle(color: Marea.gris)),
+        if (!_conDescuento)
+          Center(
+            child: TextButton.icon(
+              key: const Key('agregar-descuento'),
+              onPressed: () => setState(() => _conDescuento = true),
+              icon: const Icon(Icons.sell_rounded, size: 18),
+              label: const Text('Agregar descuento'),
+            ),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('descuento'),
+                  controller: _descuento,
+                  autofocus: true,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: 'Descuento',
+                    prefixText: _porciento ? null : r'$ ',
+                    suffixText: _porciento ? '%' : null,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              SegmentedButton<bool>(
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(visualDensity: VisualDensity.compact),
+                segments: const [
+                  ButtonSegment(value: false, label: Text(r'$')),
+                  ButtonSegment(value: true, label: Text('%')),
+                ],
+                selected: {_porciento},
+                onSelectionChanged: (v) => setState(() => _porciento = v.first),
+              ),
+              IconButton(
+                tooltip: 'Quitar descuento',
+                onPressed: () => setState(() {
+                  _conDescuento = false;
+                  _descuento.clear();
+                }),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ]),
+          ),
         const SizedBox(height: 14),
         if (!_debe) ...[
           Wrap(spacing: 8, runSpacing: 6, alignment: WrapAlignment.center, children: [

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../services/archivo_io.dart' if (dart.library.js_interop) '../services/archivo_web.dart';
 import '../services/respaldo.dart';
 import '../state/agenda_store.dart';
+import '../state/caja_store.dart';
 import '../state/finanzas_store.dart';
 import '../state/inventario_store.dart';
 import '../state/surtir_store.dart';
@@ -15,7 +16,8 @@ import '../utils/format.dart';
 import 'comunes.dart';
 
 ServicioRespaldo _servicio(BuildContext c) => ServicioRespaldo(c.read<FinanzasStore>(), c.read<SurtirStore>(),
-    c.read<InventarioStore>(), c.read<AgendaStore>(), c.read<TicketsStore>());
+    c.read<InventarioStore>(), c.read<AgendaStore>(), c.read<TicketsStore>(),
+    caja: c.read<CajaStore>());
 
 Future<void> guardarRespaldo(BuildContext context) async {
   final servicio = _servicio(context);
