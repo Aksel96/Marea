@@ -104,7 +104,7 @@ class _PantallaEscanerState extends State<_PantallaEscaner> {
                   width: 280,
                   height: 170,
                   decoration: BoxDecoration(
-                    border: Border.all(color: Marea.salvia, width: 3),
+                    border: Border.all(color: Marea.turquesa, width: 3),
                     borderRadius: BorderRadius.circular(18),
                   ),
                 ),

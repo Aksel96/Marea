@@ -41,7 +41,7 @@ class AjustesPage extends StatelessWidget {
           Tarjeta(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: ListTile(
-              leading: const Icon(Icons.storefront_rounded, color: Marea.verde),
+              leading: const Icon(Icons.storefront_rounded, color: Marea.profundo),
               title: Text(s.negocio.isEmpty ? 'Sin nombre' : s.negocio,
                   style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: const Text('Nombre que aparece en el inicio'),
@@ -67,7 +67,7 @@ class AjustesPage extends StatelessWidget {
           Tarjeta(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: ListTile(
-              leading: const Icon(Icons.event_repeat_rounded, color: Marea.verde),
+              leading: const Icon(Icons.event_repeat_rounded, color: Marea.profundo),
               title: const Text('Gastos fijos', style: TextStyle(fontWeight: FontWeight.w600)),
               subtitle: const Text('Renta, internet, sueldos…'),
               trailing: const Icon(Icons.chevron_right_rounded),
@@ -149,10 +149,10 @@ class _TarjetaSheets extends StatelessWidget {
     final s = context.watch<FinanzasStore>();
     if (!s.conectado) {
       return Tarjeta(
-        color: Marea.verde,
+        color: Marea.profundo,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Row(children: [
-            Icon(Icons.cloud_sync_rounded, color: Marea.salvia, size: 28),
+            Icon(Icons.cloud_sync_rounded, color: Marea.turquesa, size: 28),
             SizedBox(width: 12),
             Expanded(
               child: Text('Lleva tus números a Google Sheets',
@@ -167,7 +167,7 @@ class _TarjetaSheets extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: Marea.blanco, foregroundColor: Marea.verde),
+            style: FilledButton.styleFrom(backgroundColor: Marea.espuma, foregroundColor: Marea.profundo),
             onPressed: () => mostrarConectar(context),
             icon: const Icon(Icons.add_link_rounded),
             label: const Text('Conectar con Google Sheets'),
@@ -262,14 +262,14 @@ class _EditorLista extends StatelessWidget {
             for (final v in valores)
               InputChip(
                 label: Text(v),
-                avatar: Icon(iconoCategoria(v), size: 16, color: Marea.verde),
+                avatar: Icon(iconoCategoria(v), size: 16, color: Marea.profundo),
                 onDeleted: valores.length <= 1 ? null : () => onCambio([...valores]..remove(v)),
                 deleteIcon: const Icon(Icons.close_rounded, size: 16),
               ),
             ActionChip(
-              avatar: const Icon(Icons.add_rounded, size: 18, color: Marea.verde),
+              avatar: const Icon(Icons.add_rounded, size: 18, color: Marea.profundo),
               label: const Text('Agregar'),
-              backgroundColor: Marea.salviaClaro.withValues(alpha: .5),
+              backgroundColor: Marea.agua.withValues(alpha: .5),
               onPressed: () async {
                 final c = TextEditingController();
                 final v = await showDialog<String>(

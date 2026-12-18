@@ -176,7 +176,7 @@ class _EditorProductoState extends State<EditorProducto> {
     final cats = inv.categoriasUsadas;
 
     return Scaffold(
-      backgroundColor: Marea.blanco,
+      backgroundColor: Marea.espuma,
       appBar: AppBar(
         title: Text(_e == null ? 'Agregar producto' : 'Editar producto'),
         leading: IconButton(
@@ -404,14 +404,14 @@ class _CajaFoto extends StatelessWidget {
         width: 130,
         height: 130,
         decoration: BoxDecoration(
-          color: Marea.beige,
+          color: Marea.bruma,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: Marea.linea, width: 1.4),
         ),
         child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.add_a_photo_rounded, color: Marea.verde, size: 30),
+          Icon(Icons.add_a_photo_rounded, color: Marea.profundo, size: 30),
           SizedBox(height: 8),
-          Text('Tomar foto', style: TextStyle(fontWeight: FontWeight.w600, color: Marea.verde)),
+          Text('Tomar foto', style: TextStyle(fontWeight: FontWeight.w600, color: Marea.profundo)),
         ]),
       );
     }
@@ -509,7 +509,7 @@ class SelectorDestino extends StatelessWidget {
             (DestinoCompra.ninguno, 'Ya lo anoté', Icons.check_rounded),
           ])
             ChoiceChip(
-              avatar: Icon(i, size: 18, color: destino == d ? Colors.white : Marea.verde),
+              avatar: Icon(i, size: 18, color: destino == d ? Colors.white : Marea.profundo),
               label: Text(t),
               selected: destino == d,
               showCheckmark: false,

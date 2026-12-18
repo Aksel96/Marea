@@ -49,8 +49,8 @@ class InicioPage extends StatelessWidget {
             key: const Key('venta-rapida'),
             icono: Icons.qr_code_scanner_rounded,
             texto: 'Venta rápida',
-            fondo: Marea.salviaClaro,
-            color: Marea.verde,
+            fondo: Marea.agua,
+            color: Marea.profundo,
             onTap: () => abrirVentaRapida(context),
           ),
         ),
@@ -73,8 +73,8 @@ class InicioPage extends StatelessWidget {
             key: const Key('clientes'),
             icono: Icons.people_alt_rounded,
             texto: 'Clientes',
-            fondo: Marea.beige,
-            color: Marea.verde,
+            fondo: Marea.bruma,
+            color: Marea.profundo,
             onTap: () => abrirClientes(context),
           ),
         ),
@@ -286,9 +286,9 @@ class _Hero extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Marea.verde, Marea.verde2],
+          colors: [Marea.profundo, Marea.profundo2],
         ),
-        boxShadow: [BoxShadow(color: Marea.verde.withValues(alpha: .25), blurRadius: 24, offset: const Offset(0, 10))],
+        boxShadow: [BoxShadow(color: Marea.profundo.withValues(alpha: .25), blurRadius: 24, offset: const Offset(0, 10))],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -324,7 +324,7 @@ class _Hero extends StatelessWidget {
           ),
         const SizedBox(height: 18),
         Row(children: [
-          Expanded(child: _HeroDato(icono: Icons.south_west_rounded, titulo: 'Entró', valor: r.ingresos, color: Marea.salvia)),
+          Expanded(child: _HeroDato(icono: Icons.south_west_rounded, titulo: 'Entró', valor: r.ingresos, color: Marea.turquesa)),
           Container(width: 1, height: 38, color: Colors.white24),
           const SizedBox(width: 16),
           Expanded(child: _HeroDato(icono: Icons.north_east_rounded, titulo: 'Salió', valor: r.gastos, color: const Color(0xFFE8A58F))),
@@ -434,7 +434,7 @@ class _BotonSurtir extends StatelessWidget {
             ? 'En curso · te pasaste por ${dinero(-s.restante)}'
             : 'En curso · te quedan ${dinero(s.restante)}');
     return Material(
-      color: activo ? Marea.verde : Marea.beige,
+      color: activo ? Marea.profundo : Marea.bruma,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         key: const Key('ir-surtir'),
@@ -446,7 +446,7 @@ class _BotonSurtir extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                  color: activo ? Marea.salvia : Marea.verde, borderRadius: BorderRadius.circular(10)),
+                  color: activo ? Marea.turquesa : Marea.profundo, borderRadius: BorderRadius.circular(10)),
               child: const Icon(Icons.shopping_cart_rounded, color: Colors.white, size: 20),
             ),
             const SizedBox(width: 10),
@@ -454,13 +454,13 @@ class _BotonSurtir extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Modo surtir',
                     style: TextStyle(
-                        color: activo ? Colors.white : Marea.verde, fontWeight: FontWeight.w700, fontSize: 14.5)),
+                        color: activo ? Colors.white : Marea.profundo, fontWeight: FontWeight.w700, fontSize: 14.5)),
                 const SizedBox(height: 2),
                 Text(subtitulo,
                     style: TextStyle(color: activo ? Colors.white70 : Marea.gris, fontSize: 12.5)),
               ]),
             ),
-            Icon(Icons.chevron_right_rounded, color: activo ? Colors.white : Marea.verde),
+            Icon(Icons.chevron_right_rounded, color: activo ? Colors.white : Marea.profundo),
           ]),
         ),
       ),
@@ -526,9 +526,9 @@ class _Consejo extends StatelessWidget {
       frases.add('Registra tus ventas y gastos del día: en un minuto sabrás cuánto te queda.');
     }
     return Tarjeta(
-      color: Marea.beige,
+      color: Marea.bruma,
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(Icons.lightbulb_rounded, color: Marea.verde),
+        const Icon(Icons.lightbulb_rounded, color: Marea.profundo),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

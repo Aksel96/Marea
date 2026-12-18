@@ -113,8 +113,8 @@ class _EmpezarState extends State<_Empezar> {
         child: Column(children: [
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(color: Marea.beige, shape: BoxShape.circle),
-            child: const Icon(Icons.shopping_cart_rounded, color: Marea.verde, size: 34),
+            decoration: const BoxDecoration(color: Marea.bruma, shape: BoxShape.circle),
+            child: const Icon(Icons.shopping_cart_rounded, color: Marea.profundo, size: 34),
           ),
           const SizedBox(height: 14),
           const Text('¿Vas a surtir mercancía?',
@@ -125,7 +125,7 @@ class _EmpezarState extends State<_Empezar> {
           const SizedBox(height: 18),
           CampoMontoGrande(
             controller: _monto,
-            color: Marea.verde,
+            color: Marea.profundo,
             autofocus: false,
             onChanged: () => setState(() => _err = null),
             onSubmitted: _empezar,
@@ -162,13 +162,13 @@ class _EnCurso extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(
         padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(color: Marea.verde, borderRadius: BorderRadius.circular(24)),
+        decoration: BoxDecoration(color: Marea.profundo, borderRadius: BorderRadius.circular(24)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.shopping_cart_rounded, color: Marea.salvia, size: 18),
+            const Icon(Icons.shopping_cart_rounded, color: Marea.turquesa, size: 18),
             const SizedBox(width: 6),
             Text('Surtiendo desde ${_hora(s.inicio)}',
-                style: const TextStyle(color: Marea.salvia, fontWeight: FontWeight.w600)),
+                style: const TextStyle(color: Marea.turquesa, fontWeight: FontWeight.w600)),
           ]),
           const SizedBox(height: 12),
           Text(s.excedido ? 'Te pasaste por' : 'Te queda',
@@ -191,7 +191,7 @@ class _EnCurso extends StatelessWidget {
               value: s.avance.clamp(0, 1).toDouble(),
               minHeight: 10,
               backgroundColor: Colors.white.withValues(alpha: .15),
-              valueColor: AlwaysStoppedAnimation(color == Marea.ingreso ? Marea.salvia : color),
+              valueColor: AlwaysStoppedAnimation(color == Marea.ingreso ? Marea.turquesa : color),
             ),
           ),
           const SizedBox(height: 12),
@@ -298,7 +298,7 @@ class _FilaCompra extends StatelessWidget {
         messenger.showSnackBar(SnackBar(
           content: Text('Compra de ${dinero(c.monto)} quitada'),
           action: SnackBarAction(
-              label: 'Deshacer', textColor: Marea.salvia, onPressed: () => sr.restaurarCompra(r.$1, r.$2)),
+              label: 'Deshacer', textColor: Marea.turquesa, onPressed: () => sr.restaurarCompra(r.$1, r.$2)),
         ));
       },
       child: InkWell(
@@ -516,7 +516,7 @@ class _TerminarState extends State<_Terminar> {
         ]),
         const SizedBox(height: 10),
         Tarjeta(
-          color: Marea.beige,
+          color: Marea.bruma,
           child: Column(children: [
             _Renglon('Saliste con', dinero(s.inicial)),
             _Renglon('Gastaste (${s.compras.length} compras)', dinero(s.gastado)),
@@ -632,8 +632,8 @@ class _ItemHistorial extends StatelessWidget {
           leading: Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: Marea.beige, borderRadius: BorderRadius.circular(12)),
-            child: const Icon(Icons.shopping_cart_outlined, color: Marea.verde, size: 20),
+            decoration: BoxDecoration(color: Marea.bruma, borderRadius: BorderRadius.circular(12)),
+            child: const Icon(Icons.shopping_cart_outlined, color: Marea.profundo, size: 20),
           ),
           title: Text('${fechaLarga(s.inicio)} · ${dinero(s.gastado)}',
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),

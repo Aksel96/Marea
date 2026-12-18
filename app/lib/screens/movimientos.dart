@@ -167,7 +167,7 @@ class _Deslizable extends StatelessWidget {
           content: const Text('Movimiento eliminado'),
           action: SnackBarAction(
               label: 'Deshacer',
-              textColor: Marea.salvia,
+              textColor: Marea.turquesa,
               onPressed: () => s.guardarMovimiento(borrado!)),
         ));
       },

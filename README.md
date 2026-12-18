@@ -1,4 +1,4 @@
-# MARÉA · MARÍA Finanzas & Negocios
+# MARÉA Finanzas & Negocios
 
 | Carpeta | Contenido |
 |---|---|

@@ -192,10 +192,10 @@ class _Resumen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(color: Marea.verde, borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(color: Marea.profundo, borderRadius: BorderRadius.circular(22)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${r.piezas} pieza${r.piezas == 1 ? '' : 's'} · ${r.productos} producto${r.productos == 1 ? '' : 's'}',
-              style: const TextStyle(color: Marea.salvia, fontWeight: FontWeight.w600)),
+              style: const TextStyle(color: Marea.turquesa, fontWeight: FontWeight.w600)),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(child: _DatoResumen('Invertido', r.valorCosto, 'a tu costo')),

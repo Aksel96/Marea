@@ -2,7 +2,7 @@
 
 App en Flutter (Android, iPhone y web) para que pequeños negocios y emprendedores registren
 ventas y gastos desde el teléfono, con sincronización en tiempo real con Google Sheets.
-Herramienta de **MARÍA Finanzas & Negocios**.
+Herramienta de **MARÉA Finanzas & Negocios**.
 
 ## Qué hace esta primera versión
 

@@ -60,7 +60,7 @@ class _AbrirState extends State<_Abrir> {
   @override
   Widget build(BuildContext context) => Tarjeta(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Icon(Icons.point_of_sale_rounded, color: Marea.verde, size: 36),
+          const Icon(Icons.point_of_sale_rounded, color: Marea.profundo, size: 36),
           const SizedBox(height: 8),
           const Text('Abre la caja', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
           const SizedBox(height: 4),

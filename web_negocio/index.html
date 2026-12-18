@@ -3,38 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MARÍA Finanzas & Negocios</title>
-<meta name="claude:search" content="Sitio web de una consultoría financiera para pequeños negocios y emprendedores en México, con su app MARÉA para registrar ventas y gastos, controlar el inventario con foto y código de barras y llevar la cuenta al surtir mercancía, todo sincronizado con Google Sheets. Presenta servicios, paquetes mensuales con precios en pesos, herramientas digitales, proceso de trabajo y preguntas frecuentes. Portada a pantalla completa en verde profundo con fotografías de emprendedoras, paneles que se apilan al bajar (registro, resumen, inventario, modo surtir y hoja de Google) y capturas de la app en teléfonos.">
+<title>MARÉA Finanzas & Negocios</title>
+<meta name="claude:search" content="Sitio web de una consultoría financiera para pequeños negocios y emprendedores en México, con su app MARÉA para registrar ventas y gastos, controlar el inventario con foto y código de barras y llevar la cuenta al surtir mercancía, todo sincronizado con Google Sheets. Presenta servicios, paquetes mensuales con precios en pesos, herramientas digitales, proceso de trabajo y preguntas frecuentes. Portada a pantalla completa en azul petróleo con fotografías de emprendedoras, paneles que se apilan al bajar (registro, resumen, inventario, modo surtir y hoja de Google) y capturas de la app en teléfonos.">
 <meta name="description" content="Ayudamos a pequeños negocios y emprendedores a organizar sus finanzas, entender sus costos y saber cuánto les queda, con la app MARÉA y acompañamiento personalizado.">
-<meta name="theme-color" content="#173B38">
-<meta property="og:title" content="MARÍA Finanzas & Negocios · Finanzas claras, negocios inteligentes">
+<meta name="theme-color" content="#0E3A4A">
+<meta property="og:title" content="MARÉA · Finanzas claras, negocios inteligentes">
 <meta property="og:description" content="Sabe cuánto entra, cuánto sale y cuánto te queda. App MARÉA y acompañamiento para tu negocio.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://aksel96.github.io/Marea/">
+<meta property="og:site_name" content="MARÉA">
+<meta property="og:locale" content="es_MX">
+<meta property="og:image" content="https://aksel96.github.io/Marea/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MARÉA: finanzas claras, negocios inteligentes. Ventas, gastos e inventario desde tu teléfono.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/big-shoulders-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/fotos/hero.webp" as="image">
 <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
-<a class="saltar" href="#servicios">Saltar a los servicios</a>
+<a class="saltar" href="#inicio">Saltar al contenido</a>
 
 <header class="barra">
-  <a class="logo" href="#inicio" translate="no" aria-label="MARÍA Finanzas y Negocios, inicio">
-    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#FAF9F6"/><path d="M8 17.6c3-6.8 7-6.8 10 0s6.5 3 8-.8 4.5-3.4 6 0" fill="none" stroke="#173B38" stroke-width="3.4" stroke-linecap="round"/><path d="M8 25.6c3-6.8 7-6.8 10 0s6.5 3 8-.8 4.5-3.4 6 0" fill="none" stroke="#9BAF9C" stroke-width="3.4" stroke-linecap="round"/></svg>
-    María
+  <a class="logo" href="#inicio" translate="no" aria-label="MARÉA, inicio">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#F7FAF9"/><path d="M8 17.6c3-6.8 7-6.8 10 0s6.5 3 8-.8 4.5-3.4 6 0" fill="none" stroke="#0E3A4A" stroke-width="3.4" stroke-linecap="round"/><path d="M8 25.6c3-6.8 7-6.8 10 0s6.5 3 8-.8 4.5-3.4 6 0" fill="none" stroke="#63BDB4" stroke-width="3.4" stroke-linecap="round"/></svg>
+    MARÉA
   </a>
-  <nav class="menu" aria-label="Principal">
+  <nav class="menu" id="menu" aria-label="Principal">
     <a href="#app">La app</a>
     <a href="#servicios">Servicios</a>
     <a href="#paquetes">Paquetes</a>
     <a href="#como">Cómo trabajamos</a>
     <a href="#preguntas">Preguntas</a>
   </nav>
-  <a class="boton boton--hilo boton--chico" href="app/">Abrir la app</a>
+  <a class="boton boton--mango boton--chico" href="app/">Abrir la app</a>
+  <button class="menu-boton" id="menu-boton" type="button" aria-label="Menú" aria-controls="menu" aria-expanded="false"><span></span></button>
 </header>
 
-<main id="inicio">
+<main id="inicio" tabindex="-1">
   <section class="hero">
     <p class="hero__marca" aria-hidden="true" translate="no"><span>M</span><span>A</span><span>R</span><span>É</span><span>A</span></p>
     <img class="hero__foto" src="img/fotos/hero.webp" width="1100" height="1654" fetchpriority="high" alt="Emprendedora recargada en su mostrador, revisando su teléfono con una sonrisa">
@@ -43,7 +51,7 @@
       <h1>Finanzas claras. Negocios inteligentes.</h1>
       <p>Sabe cuánto entra, cuánto sale y cuánto te queda. Con la app MARÉA registras ventas y gastos, controlas tu inventario y llevas la cuenta cuando surtes.</p>
       <div class="hero__acciones">
-        <a class="boton boton--hilo" href="app/">Prueba la app gratis</a>
+        <a class="boton boton--mango" href="app/">Prueba la app gratis</a>
         <a class="boton boton--linea" href="#servicios">Ver servicios</a>
       </div>
     </div>
@@ -111,7 +119,7 @@
           <li>Gráfica de los últimos 6 meses: lo que entró contra lo que salió.</li>
           <li>Tus gastos por categoría, para ver dónde ajustar.</li>
         </ul>
-        <a class="boton boton--hilo" href="#paquetes">Ver paquetes</a>
+        <a class="boton boton--mango" href="#paquetes">Ver paquetes</a>
       </div>
     </article>
 
@@ -143,7 +151,7 @@
           <li>Al terminar, el total se registra como un gasto con el detalle.</li>
           <li>Guarda el historial de tus surtidos.</li>
         </ul>
-        <a class="boton boton--hilo" href="app/">Probar el modo surtir</a>
+        <a class="boton boton--mango" href="app/">Probar el modo surtir</a>
       </div>
     </article>
 
@@ -197,7 +205,7 @@
     <div class="servicios" id="servicios-lista"></div>
   </section>
 
-  <section id="paquetes" class="bloque bloque--verde">
+  <section id="paquetes" class="bloque bloque--profundo">
     <div class="cab">
       <h2 class="titulo titulo--m rev">Paquetes mensuales</h2>
       <p class="lead">Acompañamiento continuo para que tus números estén al día cada mes. Incluyen la app MARÉA.</p>
@@ -239,14 +247,14 @@
     <div class="final__grid">
       <div class="final__texto">
         <h2 class="titulo">Empecemos con un diagnóstico.</h2>
-        <p class="lead">Estoy abriendo espacios para trabajar con mis primeros clientes. Escríbeme y te cuento cómo te puedo ayudar.</p>
+        <p class="lead">Escríbeme por WhatsApp y te cuento cómo te puedo ayudar.</p>
         <div class="mensaje">
           <p id="msg">¡Hola! Me interesa organizar las finanzas de mi negocio. ¿Me cuentas cómo funciona el diagnóstico y la app MARÉA?</p>
-          <div class="acc"><button class="boton boton--verde boton--chico" id="copiar" type="button">Copiar mensaje</button></div>
+          <div class="acc"><button class="boton boton--profundo boton--chico" id="copiar" type="button">Copiar mensaje</button></div>
           <p id="contacto-txt" style="margin-top:14px;font-size:14px;color:var(--gris)"></p>
         </div>
         <div class="final__acciones">
-          <a class="boton boton--hilo" id="wa" href="#contacto">Escribir por WhatsApp</a>
+          <a class="boton boton--mango" id="wa" href="#contacto" rel="noopener">Escribir por WhatsApp</a>
           <a class="boton boton--linea" href="app/">Abrir la app</a>
         </div>
       </div>
@@ -257,11 +265,11 @@
 
 <footer class="pie">
   <div class="pie__fila">
-    <a class="logo" href="#inicio" translate="no"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#FAF9F6"/><path d="M8 17.6c3-6.8 7-6.8 10 0s6.5 3 8-.8 4.5-3.4 6 0" fill="none" stroke="#173B38" stroke-width="3.4" stroke-linecap="round"/><path d="M8 25.6c3-6.8 7-6.8 10 0s6.5 3 8-.8 4.5-3.4 6 0" fill="none" stroke="#9BAF9C" stroke-width="3.4" stroke-linecap="round"/></svg>María</a>
+    <a class="logo" href="#inicio" translate="no"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#F7FAF9"/><path d="M8 17.6c3-6.8 7-6.8 10 0s6.5 3 8-.8 4.5-3.4 6 0" fill="none" stroke="#0E3A4A" stroke-width="3.4" stroke-linecap="round"/><path d="M8 25.6c3-6.8 7-6.8 10 0s6.5 3 8-.8 4.5-3.4 6 0" fill="none" stroke="#63BDB4" stroke-width="3.4" stroke-linecap="round"/></svg>MARÉA</a>
     <span>Finanzas claras. Negocios inteligentes. · México</span>
   </div>
-  <p>MARÍA Finanzas &amp; Negocios ofrece control administrativo, análisis gerencial y herramientas de apoyo. No sustituye servicios contables, fiscales o legales. La “utilidad de caja” que muestra la app es lo efectivamente cobrado menos lo efectivamente pagado; no equivale a utilidad contable o fiscal. Precios en MXN, sujetos al tratamiento de impuestos que corresponda.</p>
-  <p>© <span id="anio"></span> MARÍA Finanzas &amp; Negocios. · <a href="privacidad.html">Aviso de privacidad</a> · Fotografías: <a href="https://unsplash.com" rel="noopener">Unsplash</a></p>
+  <p>MARÉA Finanzas &amp; Negocios ofrece control administrativo, análisis gerencial y herramientas de apoyo. No sustituye servicios contables, fiscales o legales. La “utilidad de caja” que muestra la app es lo efectivamente cobrado menos lo efectivamente pagado; no equivale a utilidad contable o fiscal. Precios en MXN, sujetos al tratamiento de impuestos que corresponda.</p>
+  <p>© <span id="anio"></span> MARÉA Finanzas &amp; Negocios. · <a href="privacidad.html">Aviso de privacidad</a> · Fotografías: <a href="https://unsplash.com" rel="noopener">Unsplash</a></p>
 </footer>
 <div class="toast" id="toast" role="status"></div>
 
@@ -269,7 +277,7 @@
 {
   // ====== Datos de contacto: completa aquí ======
   const CONTACTO = {
-    whatsapp: '',   // ej. '5215512345678' (código de país + número, sin espacios)
+    whatsapp: ['52', '55', '7187', '7077'],   // se arma sólo al hacer clic, para que no salga escrito en la página
     correo: '',     // ej. 'hola@tudominio.mx'
     instagram: ''   // ej. 'maria.finanzas'
   };
@@ -311,7 +319,7 @@
     {n:'Esencial',p:1499,s:'Para empezar a tener orden.',f:['Control mensual de ingresos y gastos','Clasificación de movimientos','Resumen mensual','App MARÉA conectada a tu hoja','Una reunión de 30 minutos']},
     {n:'Crecimiento',p:2499,s:'Para entender qué deja margen.',top:1,f:['Todo lo de Esencial','Análisis de costos y rentabilidad','Dashboard y comparativo mensual','Flujo de efectivo','Reunión de 45 minutos']},
     {n:'Empresarial',p:3999,s:'Para planear con números.',f:['Todo lo de Crecimiento','Presupuesto mensual','Rentabilidad por producto o servicio','Indicadores y proyección básica','Dos reuniones de 45 minutos']}
-  ].map(k => `<article class="paq rev${k.top?' top':''}">${k.top?'<span class="etq">El más elegido para crecer</span>':''}<h3>${k.n}</h3><p class="sub">${k.s}</p><div class="precio">$${k.p.toLocaleString('es-MX')} <small>MXN al mes</small></div><ul>${k.f.map(x=>`<li>${x}</li>`).join('')}</ul><a class="boton ${k.top?'boton--tinta':'boton--verde'} js-wa" href="#contacto" data-msg="Hola, me interesa el paquete MARÍA ${k.n}.">Quiero este paquete</a></article>`).join('');
+  ].map(k => `<article class="paq rev${k.top?' top':''}">${k.top?'<span class="etq">El más elegido para crecer</span>':''}<h3>${k.n}</h3><p class="sub">${k.s}</p><div class="precio">$${k.p.toLocaleString('es-MX')} <small>MXN al mes</small></div><ul>${k.f.map(x=>`<li>${x}</li>`).join('')}</ul><a class="boton ${k.top?'boton--tinta':'boton--profundo'} js-wa" href="#contacto" data-msg="Hola, me interesa el paquete MARÉA ${k.n}.">Quiero este paquete</a></article>`).join('');
 
   $('productos').innerHTML = [
     ['lista','Plantilla de control de gastos',149],['caja','Control de inventarios',199],
@@ -341,13 +349,13 @@
   $('filas').innerHTML = filas.map((f,i) => `<tr class="${i===0?'nueva':''}"><td>${f[0]}</td><td>${f[1]}</td><td>${f[2]}</td><td>${f[3]}</td><td>${f[4]}</td><td class="n">${fmt(f[5])}</td></tr>`).join('');
 
   // Contacto
-  const wa = msg => CONTACTO.whatsapp ? `https://wa.me/${CONTACTO.whatsapp}?text=${encodeURIComponent(msg)}` : '#contacto';
+  // El número no se escribe en la página ni en los enlaces: se arma al hacer clic.
+  const enlace = msg => `https://wa.me/${CONTACTO.whatsapp.join('')}?text=${encodeURIComponent(msg)}`;
   const base = $('msg').textContent;
-  $('wa').href = wa(base);
-  for (const a of document.querySelectorAll('.js-wa')) a.href = wa(a.dataset.msg || base);
-  if (!CONTACTO.whatsapp) $('wa').textContent = 'Escríbeme';
-  const datos = [CONTACTO.whatsapp && `WhatsApp: +${CONTACTO.whatsapp}`, CONTACTO.correo && `Correo: ${CONTACTO.correo}`, CONTACTO.instagram && `Instagram: @${CONTACTO.instagram}`].filter(Boolean);
-  $('contacto-txt').textContent = datos.length ? datos.join(' · ') : 'Copia el mensaje y envíalo por WhatsApp o Instagram.';
+  const abrirWa = (e, msg) => { e.preventDefault(); window.open(enlace(msg), '_blank', 'noopener'); };
+  $('wa').addEventListener('click', e => abrirWa(e, $('msg').textContent));
+  for (const a of document.querySelectorAll('.js-wa')) a.addEventListener('click', e => abrirWa(e, a.dataset.msg || base));
+  $('contacto-txt').textContent = [CONTACTO.correo && `Correo: ${CONTACTO.correo}`, CONTACTO.instagram && `Instagram: @${CONTACTO.instagram}`].filter(Boolean).join(' · ') || 'Escríbenos por WhatsApp con el botón de arriba o copia el mensaje.';
   for (const a of document.querySelectorAll('.js-wa[data-msg]')) a.addEventListener('click', () => { $('msg').textContent = a.dataset.msg + ' ¿Me das más información?'; });
 
   const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('ver'); setTimeout(() => el.classList.remove('ver'), 2200); };
@@ -356,6 +364,19 @@
     catch { toast('Selecciona el texto para copiarlo'); }
   });
   $('anio').textContent = new Date().getFullYear();
+
+  // Menú en teléfono y tableta
+  const boton = $('menu-boton'), menu = $('menu'), barra = document.querySelector('.barra');
+  const abrir = si => {
+    menu.classList.toggle('abierto', si);
+    barra.classList.toggle('is-abierta', si);
+    boton.setAttribute('aria-expanded', si);
+  };
+  boton.addEventListener('click', () => abrir(boton.getAttribute('aria-expanded') !== 'true'));
+  menu.addEventListener('click', e => { if (e.target.closest('a')) abrir(false); });
+  document.addEventListener('click', e => { if (!barra.contains(e.target)) abrir(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('abierto')) { abrir(false); boton.focus(); } });
+  matchMedia('(min-width: 980px)').addEventListener('change', () => abrir(false));
 }
 </script>
 <script src="vendor/gsap.min.js"></script>

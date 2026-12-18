@@ -21,8 +21,8 @@ class FotoProducto extends StatelessWidget {
     Widget vacio() => Container(
           width: size,
           height: size,
-          decoration: BoxDecoration(color: Marea.beige, borderRadius: BorderRadius.circular(radio)),
-          child: Icon(Icons.checkroom_rounded, color: Marea.verde, size: size * .45),
+          decoration: BoxDecoration(color: Marea.bruma, borderRadius: BorderRadius.circular(radio)),
+          child: Icon(Icons.checkroom_rounded, color: Marea.profundo, size: size * .45),
         );
     if (!p.tieneFoto) return vacio();
     Widget imagen(Uint8List b) => ClipRRect(
@@ -43,18 +43,18 @@ class FotoProducto extends StatelessWidget {
 Future<Uint8List?> tomarFoto(BuildContext context, {double lado = 700}) async {
   final origen = await showModalBottomSheet<ImageSource>(
     context: context,
-    backgroundColor: Marea.blanco,
+    backgroundColor: Marea.espuma,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (ctx) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const SizedBox(height: 8),
         ListTile(
-          leading: const Icon(Icons.photo_camera_rounded, color: Marea.verde),
+          leading: const Icon(Icons.photo_camera_rounded, color: Marea.profundo),
           title: const Text('Tomar foto'),
           onTap: () => Navigator.pop(ctx, ImageSource.camera),
         ),
         ListTile(
-          leading: const Icon(Icons.photo_library_rounded, color: Marea.verde),
+          leading: const Icon(Icons.photo_library_rounded, color: Marea.profundo),
           title: const Text('Elegir de la galería'),
           onTap: () => Navigator.pop(ctx, ImageSource.gallery),
         ),

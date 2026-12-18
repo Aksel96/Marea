@@ -119,7 +119,7 @@ class AjustesDeAvisos extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: Column(children: [
         ListTile(
-          leading: const Icon(Icons.notifications_active_rounded, color: Marea.verde),
+          leading: const Icon(Icons.notifications_active_rounded, color: Marea.profundo),
           title: const Text('Permitir notificaciones', style: TextStyle(fontWeight: FontWeight.w600)),
           subtitle: const Text(kIsWeb
               ? 'En el navegador sólo llegan con MARÉA abierta. En la app de Android llegan siempre.'
@@ -135,7 +135,7 @@ class AjustesDeAvisos extends StatelessWidget {
           },
         ),
         SwitchListTile(
-          secondary: const Icon(Icons.today_rounded, color: Marea.verde),
+          secondary: const Icon(Icons.today_rounded, color: Marea.profundo),
           title: const Text('Registrar mi día', style: TextStyle(fontWeight: FontWeight.w600)),
           subtitle: Text('Cada día a las ${horaCorta(hora.hour, hora.minute)}'),
           value: a.ajustes.diario,
@@ -157,7 +157,7 @@ class AjustesDeAvisos extends StatelessWidget {
             ),
           ),
         SwitchListTile(
-          secondary: const Icon(Icons.save_alt_rounded, color: Marea.verde),
+          secondary: const Icon(Icons.save_alt_rounded, color: Marea.profundo),
           title: const Text('Respaldar cada mes', style: TextStyle(fontWeight: FontWeight.w600)),
           value: a.ajustes.respaldo,
           onChanged: (v) => a.cambiarAjustes((x) => x.respaldo = v),

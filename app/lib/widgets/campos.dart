@@ -68,7 +68,7 @@ Future<double?> pedirMonto(BuildContext context, {required String titulo, double
       title: Text(titulo),
       content: CampoMontoGrande(
         controller: c,
-        color: Marea.verde,
+        color: Marea.profundo,
         onSubmitted: () => Navigator.pop(ctx, leerMonto(c.text)),
       ),
       actions: [
@@ -91,7 +91,7 @@ Future<T?> abrirHoja<T>(BuildContext context, Widget hijo) {
     return showDialog<T>(
       context: context,
       builder: (_) => Dialog(
-        backgroundColor: Marea.blanco,
+        backgroundColor: Marea.espuma,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: hijo),
       ),
@@ -101,7 +101,7 @@ Future<T?> abrirHoja<T>(BuildContext context, Widget hijo) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Marea.blanco,
+    backgroundColor: Marea.espuma,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     builder: (ctx) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),

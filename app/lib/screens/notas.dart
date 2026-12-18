@@ -12,7 +12,7 @@ import '../widgets/comunes.dart';
 enum _Filtro { porHacer, pedidos, recordatorios, notas, hechas }
 
 (IconData, Color, Color) estiloNota(TipoNota t) => switch (t) {
-      TipoNota.nota => (Icons.sticky_note_2_rounded, Marea.beige, Marea.verde),
+      TipoNota.nota => (Icons.sticky_note_2_rounded, Marea.bruma, Marea.profundo),
       TipoNota.pedido => (Icons.shopping_bag_rounded, Marea.ingresoSuave, Marea.ingreso),
       TipoNota.recordatorio => (Icons.alarm_rounded, Marea.pendienteSuave, Marea.pendiente),
     };
@@ -150,7 +150,7 @@ Future<void> terminarNota(BuildContext context, Nota n) async {
       content: Text(repite ? 'Listo. Te lo recordamos de nuevo: ${fechaHora(n.recordar!)}' : 'Marcado como terminado'),
       action: repite
           ? null
-          : SnackBarAction(label: 'Deshacer', textColor: Marea.salvia, onPressed: () => a.marcar(n, false)),
+          : SnackBarAction(label: 'Deshacer', textColor: Marea.turquesa, onPressed: () => a.marcar(n, false)),
     ));
     return;
   }
@@ -422,7 +422,7 @@ class _EditorNotaState extends State<EditorNota> {
     await a.borrarNota(n);
     messenger.showSnackBar(SnackBar(
       content: const Text('Se borró'),
-      action: SnackBarAction(label: 'Deshacer', textColor: Marea.salvia, onPressed: () => a.guardarNota(n)),
+      action: SnackBarAction(label: 'Deshacer', textColor: Marea.turquesa, onPressed: () => a.guardarNota(n)),
     ));
   }
 
@@ -573,7 +573,7 @@ class _FilaFecha extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
         child: ListTile(
-          leading: Icon(icono, color: Marea.verde),
+          leading: Icon(icono, color: Marea.profundo),
           title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: Text(valor ?? 'Sin fecha'),
           onTap: onTap,

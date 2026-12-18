@@ -4,7 +4,7 @@ import '../theme.dart';
 
 /// Símbolo de ola de MARÉA.
 class OlaLogo extends StatelessWidget {
-  const OlaLogo({super.key, this.size = 40, this.fondo = Marea.verde, this.ola = Marea.blanco});
+  const OlaLogo({super.key, this.size = 40, this.fondo = Marea.profundo, this.ola = Marea.espuma});
   final double size;
   final Color fondo, ola;
 
@@ -47,9 +47,9 @@ class Marca extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) {
-    final color = claro ? Marea.blanco : Marea.verde;
+    final color = claro ? Marea.espuma : Marea.profundo;
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      OlaLogo(size: size, fondo: claro ? Marea.blanco : Marea.verde, ola: claro ? Marea.verde : Marea.blanco),
+      OlaLogo(size: size, fondo: claro ? Marea.espuma : Marea.profundo, ola: claro ? Marea.profundo : Marea.espuma),
       const SizedBox(width: 10),
       Text('MARÉA',
           style: TextStyle(

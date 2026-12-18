@@ -255,7 +255,7 @@ class VistaComprobante extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         Text(d.negocio.isEmpty ? 'Mi negocio' : d.negocio,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Marea.verde)),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Marea.profundo)),
         const SizedBox(height: 2),
         Text(d.titulo, textAlign: TextAlign.center, style: gris),
         const SizedBox(height: 14),

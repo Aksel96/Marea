@@ -7,7 +7,7 @@
 class AppConfig {
   static const appName = 'MARÉA';
   static const appTagline = 'Finanzas claras. Negocios inteligentes.';
-  static const empresa = 'MARÍA Finanzas & Negocios';
+  static const empresa = 'MARÉA Finanzas & Negocios';
 
   /// ID de cliente OAuth (Web en navegador / iOS en iPhone).
   static const googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');

@@ -49,7 +49,7 @@ class _ClientesPageState extends State<ClientesPage> {
             SegmentedButton<bool>(
               showSelectedIcon: false,
               style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: Marea.salviaClaro,
+                  selectedBackgroundColor: Marea.agua,
                   side: const BorderSide(color: Marea.linea),
                   minimumSize: const Size(0, 48)),
               segments: const [
@@ -91,9 +91,9 @@ class _Inicial extends StatelessWidget {
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(color: Marea.salviaClaro, shape: BoxShape.circle),
+        decoration: const BoxDecoration(color: Marea.agua, shape: BoxShape.circle),
         child: Text(nombre.characters.first.toUpperCase(),
-            style: TextStyle(color: Marea.verde, fontWeight: FontWeight.w800, fontSize: size * .42)),
+            style: TextStyle(color: Marea.profundo, fontWeight: FontWeight.w800, fontSize: size * .42)),
       );
 }
 
@@ -255,7 +255,7 @@ class FichaPage extends StatelessWidget {
               for (final n in pedidos)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.shopping_bag_rounded, color: Marea.verde),
+                  leading: const Icon(Icons.shopping_bag_rounded, color: Marea.profundo),
                   title: Text(n.nombre),
                   subtitle: Text([
                     if (n.entrega != null) 'Entrega ${fechaLarga(n.entrega!).toLowerCase()}',

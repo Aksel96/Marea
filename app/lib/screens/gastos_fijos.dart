@@ -34,8 +34,8 @@ class GastosFijosPage extends StatelessWidget {
       appBar: AppBar(title: const Text('Gastos fijos')),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('nuevo-fijo'),
-        backgroundColor: Marea.verde,
-        foregroundColor: Colors.white,
+        backgroundColor: Marea.mango,
+        foregroundColor: Marea.tinta,
         onPressed: () => _abrirEditor(context),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Agregar', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -52,7 +52,7 @@ class GastosFijosPage extends StatelessWidget {
               )
             else ...[
               Tarjeta(
-                color: Marea.beige,
+                color: Marea.bruma,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('Tus gastos fijos suman, al mes', style: TextStyle(color: Marea.gris)),
                   const SizedBox(height: 4),
@@ -155,7 +155,7 @@ class _EditorFijoState extends State<_EditorFijo> {
     await a.borrarFijo(_e!);
     messenger.showSnackBar(SnackBar(
       content: const Text('Gasto fijo borrado. Lo ya registrado se queda en Movimientos.'),
-      action: SnackBarAction(label: 'Deshacer', textColor: Marea.salvia, onPressed: () => a.guardarFijo(_e)),
+      action: SnackBarAction(label: 'Deshacer', textColor: Marea.turquesa, onPressed: () => a.guardarFijo(_e)),
     ));
   }
 
@@ -204,7 +204,7 @@ class _EditorFijoState extends State<_EditorFijo> {
             const SizedBox(height: 14),
             Card(
               child: ListTile(
-                leading: const Icon(Icons.calendar_month_rounded, color: Marea.verde),
+                leading: const Icon(Icons.calendar_month_rounded, color: Marea.profundo),
                 title: const Text('Próximo pago', style: TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text(toca ? '${fechaLarga(_proximo)} · se registra al guardar' : fechaLarga(_proximo)),
                 trailing: const Icon(Icons.edit_rounded, size: 20),

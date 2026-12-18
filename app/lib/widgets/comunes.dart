@@ -198,8 +198,8 @@ class VacioAmable extends StatelessWidget {
         child: Column(children: [
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: const BoxDecoration(color: Marea.beige, shape: BoxShape.circle),
-            child: Icon(icono, color: Marea.verde, size: 32),
+            decoration: const BoxDecoration(color: Marea.bruma, shape: BoxShape.circle),
+            child: Icon(icono, color: Marea.profundo, size: 32),
           ),
           const SizedBox(height: 14),
           Text(titulo, textAlign: TextAlign.center,

@@ -52,7 +52,7 @@ class DetalleProducto extends StatelessWidget {
     final lotes = [...p.lotes]..sort((a, b) => b.fecha.compareTo(a.fecha));
     final ventas = [...p.ventas]..sort((a, b) => b.fecha.compareTo(a.fecha));
     return Scaffold(
-      backgroundColor: Marea.blanco,
+      backgroundColor: Marea.espuma,
       appBar: AppBar(
         title: const Text('Producto'),
         actions: [
@@ -113,7 +113,7 @@ class DetalleProducto extends StatelessWidget {
             ]),
             const SizedBox(height: 18),
             Tarjeta(
-              color: Marea.beige,
+              color: Marea.bruma,
               child: Row(children: [
                 Expanded(child: _Dato('Precio ofertado', dinero(p.precioVenta), fuerte: true)),
                 Expanded(child: _Dato('Último costo', p.lotes.isEmpty ? '—' : dinero(p.costoActual))),

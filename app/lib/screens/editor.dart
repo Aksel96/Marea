@@ -23,7 +23,7 @@ Future<void> abrirEditor(BuildContext context, {Movimiento? existente, TipoMov t
     return showDialog(
       context: context,
       builder: (_) => Dialog(
-        backgroundColor: Marea.blanco,
+        backgroundColor: Marea.espuma,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560, maxHeight: 820), child: hijo),
       ),
@@ -33,7 +33,7 @@ Future<void> abrirEditor(BuildContext context, {Movimiento? existente, TipoMov t
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Marea.blanco,
+    backgroundColor: Marea.espuma,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     builder: (_) => FractionallySizedBox(heightFactor: .94, child: hijo),
   );
@@ -148,7 +148,7 @@ class _EditorMovimientoState extends State<EditorMovimiento> {
     messenger.showSnackBar(SnackBar(
       content: const Text('Movimiento eliminado'),
       action: SnackBarAction(
-          label: 'Deshacer', textColor: Marea.salvia, onPressed: () => s.guardarMovimiento(m!)),
+          label: 'Deshacer', textColor: Marea.turquesa, onPressed: () => s.guardarMovimiento(m!)),
     ));
   }
 
@@ -237,7 +237,7 @@ class _EditorMovimientoState extends State<EditorMovimiento> {
           // Tipo
           Container(
             padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(color: Marea.beige, borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: Marea.bruma, borderRadius: BorderRadius.circular(16)),
             child: Row(children: [
               for (final t in TipoMov.values)
                 Expanded(
@@ -332,7 +332,7 @@ class _EditorMovimientoState extends State<EditorMovimiento> {
           SegmentedButton<bool>(
             showSelectedIcon: false,
             style: SegmentedButton.styleFrom(
-              selectedBackgroundColor: _pendiente ? Marea.pendienteSuave : Marea.salviaClaro,
+              selectedBackgroundColor: _pendiente ? Marea.pendienteSuave : Marea.agua,
               side: const BorderSide(color: Marea.linea),
               minimumSize: const Size(0, 48),
             ),
@@ -366,7 +366,7 @@ class _EditorMovimientoState extends State<EditorMovimiento> {
             ActionChip(
               avatar: const Icon(Icons.calendar_month_rounded, size: 18),
               label: Text(_esHoyOAyer(_fecha) ? 'Otra fecha' : fechaCorta(_fecha)),
-              backgroundColor: _esHoyOAyer(_fecha) ? null : Marea.salviaClaro,
+              backgroundColor: _esHoyOAyer(_fecha) ? null : Marea.agua,
               onPressed: () async {
                 final d = await showDatePicker(
                   context: context,

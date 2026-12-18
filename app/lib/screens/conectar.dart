@@ -10,7 +10,7 @@ Future<bool?> mostrarConectar(BuildContext context, {String? nombre}) => showMod
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Marea.blanco,
+      backgroundColor: Marea.espuma,
       constraints: const BoxConstraints(maxWidth: 560),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (_) => _Conectar(nombre: nombre),
@@ -144,12 +144,12 @@ class _Opcion extends StatelessWidget {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: activo ? Marea.salviaClaro.withValues(alpha: .5) : Colors.white,
+            color: activo ? Marea.agua.withValues(alpha: .5) : Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: activo ? Marea.verde : Marea.linea, width: activo ? 1.6 : 1),
+            border: Border.all(color: activo ? Marea.profundo : Marea.linea, width: activo ? 1.6 : 1),
           ),
           child: Row(children: [
-            Icon(icono, color: Marea.verde),
+            Icon(icono, color: Marea.profundo),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -159,7 +159,7 @@ class _Opcion extends StatelessWidget {
               ]),
             ),
             Icon(activo ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                color: activo ? Marea.verde : Marea.linea),
+                color: activo ? Marea.profundo : Marea.linea),
           ]),
         ),
       );

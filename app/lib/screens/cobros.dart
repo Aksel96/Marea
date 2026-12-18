@@ -43,7 +43,7 @@ class _CobrosPageState extends State<CobrosPage> {
             SegmentedButton<bool>(
               showSelectedIcon: false,
               style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: Marea.salviaClaro,
+                  selectedBackgroundColor: Marea.agua,
                   side: const BorderSide(color: Marea.linea),
                   minimumSize: const Size(0, 48)),
               segments: const [
@@ -131,7 +131,7 @@ class TarjetaCobro extends StatelessWidget {
         if (aviso != null)
           InputChip(
             avatar: Icon(Icons.alarm_rounded,
-                size: 17, color: aviso.isBefore(DateTime.now()) ? Marea.gasto : Marea.verde),
+                size: 17, color: aviso.isBefore(DateTime.now()) ? Marea.gasto : Marea.profundo),
             label: Text(fechaHora(aviso)),
             onPressed: () => _recordar(context),
             onDeleted: () => a.recordarCobro(m.id, null),

@@ -16,7 +16,7 @@ class BarrasMensuales extends StatelessWidget {
     final tope = maximo <= 0 ? 1000.0 : maximo * 1.15;
     return Column(children: [
       const Row(children: [
-        _Leyenda(color: Marea.verde, texto: 'Entró (cobrado)'),
+        _Leyenda(color: Marea.profundo, texto: 'Entró (cobrado)'),
         SizedBox(width: 16),
         _Leyenda(color: Marea.gasto, texto: 'Salió (pagado)'),
       ]),
@@ -79,7 +79,7 @@ class BarrasMensuales extends StatelessWidget {
                 BarChartRodData(
                     toY: serie[i].r.ingresos,
                     width: 12,
-                    color: Marea.verde,
+                    color: Marea.profundo,
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(4))),
                 BarChartRodData(
                     toY: serie[i].r.gastos,

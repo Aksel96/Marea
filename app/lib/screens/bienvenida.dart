@@ -66,7 +66,7 @@ class _Presentacion extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(28, compacta ? 56 : 64, 28, compacta ? 36 : 64),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-            begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Marea.verde, Color(0xFF1F4A45)]),
+            begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Marea.profundo, Marea.profundo2]),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(0)),
       ),
       child: Column(
@@ -84,7 +84,7 @@ class _Presentacion extends StatelessWidget {
                   letterSpacing: -.5)),
           const SizedBox(height: 14),
           Text(AppConfig.appTagline,
-              style: TextStyle(color: Marea.salvia, fontSize: compacta ? 15 : 18, fontWeight: FontWeight.w600)),
+              style: TextStyle(color: Marea.turquesa, fontSize: compacta ? 15 : 18, fontWeight: FontWeight.w600)),
           SizedBox(height: compacta ? 22 : 36),
           for (final (i, t) in puntos)
             Padding(
@@ -93,7 +93,7 @@ class _Presentacion extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(12)),
-                  child: Icon(i, color: Marea.salvia, size: 20),
+                  child: Icon(i, color: Marea.turquesa, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(child: Text(t, style: TextStyle(color: Colors.white.withValues(alpha: .9), height: 1.4))),

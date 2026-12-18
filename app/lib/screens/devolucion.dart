@@ -108,7 +108,7 @@ class _HojaDevolucionState extends State<HojaDevolucion> {
               : 'Devolución registrada${monto > 0 ? ': ${dinero(monto)}' : ''}'),
       action: SnackBarAction(
         label: 'Deshacer',
-        textColor: Marea.salvia,
+        textColor: Marea.turquesa,
         onPressed: () async {
           await s.guardarVarios([m], borrar: [?gasto?.id]);
           if (regresa) await inv.reponerVenta(_inv.producto, _inv.venta);

@@ -41,8 +41,8 @@ class _ShellState extends State<Shell> {
     final ancho = MediaQuery.sizeOf(context).width;
     final fab = FloatingActionButton.extended(
       onPressed: () => abrirEditor(context, tipo: TipoMov.ingreso),
-      backgroundColor: Marea.verde,
-      foregroundColor: Colors.white,
+      backgroundColor: Marea.mango,
+      foregroundColor: Marea.tinta,
       elevation: 2,
       icon: const Icon(Icons.add_rounded),
       label: const Text('Registrar', style: TextStyle(fontWeight: FontWeight.w700)),
