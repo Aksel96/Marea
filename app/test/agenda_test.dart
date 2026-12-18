@@ -398,6 +398,7 @@ void main() {
       }
       await t.tap(ancho < 840 ? find.byKey(const Key('ir-ajustes')) : find.text('Ajustes').hitTestable().first);
       await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.text('Guardar respaldo'), 300, scrollable: find.byType(Scrollable).last);
       expect(find.text('Guardar respaldo'), findsOneWidget);
     });
   }

@@ -8,6 +8,7 @@ import 'package:marea_finanzas/services/avisos/notificador.dart';
 import 'package:marea_finanzas/services/fotos/almacen.dart';
 import 'package:marea_finanzas/services/respaldo.dart';
 import 'package:marea_finanzas/state/agenda_store.dart';
+import 'package:marea_finanzas/state/apariencia_store.dart';
 import 'package:marea_finanzas/state/caja_store.dart';
 import 'package:marea_finanzas/state/finanzas_store.dart';
 import 'package:marea_finanzas/state/inventario_store.dart';
@@ -49,6 +50,7 @@ class Entorno {
 
   Widget app(Widget hijo) => MultiProvider(
         providers: [
+          ChangeNotifierProvider.value(value: AparienciaStore()),
           ChangeNotifierProvider.value(value: f),
           ChangeNotifierProvider.value(value: s),
           ChangeNotifierProvider.value(value: i),

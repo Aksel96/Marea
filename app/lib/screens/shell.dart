@@ -23,7 +23,11 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final paginas = [
-      InicioPage(verTodos: () => setState(() => _i = 1), irSurtir: () => setState(() => _i = 3), irAjustes: () => setState(() => _i = 5)),
+      InicioPage(
+        verTodos: () => setState(() => _i = 1),
+        irSurtir: () => setState(() => _i = 3),
+        irAjustes: () => setState(() => _i = 5),
+      ),
       const MovimientosPage(),
       const InventarioPage(),
       const SurtirPage(),
@@ -41,31 +45,45 @@ class _ShellState extends State<Shell> {
     final ancho = MediaQuery.sizeOf(context).width;
     final fab = FloatingActionButton.extended(
       onPressed: () => abrirEditor(context, tipo: TipoMov.ingreso),
-      backgroundColor: Marea.mango,
-      foregroundColor: Marea.tinta,
+      backgroundColor: Marea.acento,
+      foregroundColor: Marea.enAcento,
       elevation: 2,
       icon: const Icon(Icons.add_rounded),
-      label: const Text('Registrar', style: TextStyle(fontWeight: FontWeight.w700)),
+      label: const Text(
+        'Registrar',
+        style: TextStyle(fontWeight: FontWeight.w700),
+      ),
     );
-    final cuerpo = SafeArea(child: IndexedStack(index: _i, children: paginas));
+    final cuerpo = SafeArea(
+      child: IndexedStack(index: _i, children: paginas),
+    );
 
     if (ancho >= 840) {
       return Scaffold(
         floatingActionButton: _i >= 2 ? null : fab,
-        body: Row(children: [
-          NavigationRail(
-            selectedIndex: _i,
-            onDestinationSelected: (v) => setState(() => _i = v),
-            labelType: NavigationRailLabelType.all,
-            minWidth: 96,
-            leading: const Padding(padding: EdgeInsets.only(top: 20, bottom: 28), child: OlaLogo(size: 44)),
-            destinations: [
-              for (final d in destinos)
-                NavigationRailDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
-            ],
-          ),
-          Expanded(child: cuerpo),
-        ]),
+        body: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: _i,
+              onDestinationSelected: (v) => setState(() => _i = v),
+              labelType: NavigationRailLabelType.all,
+              minWidth: 96,
+              leading: const Padding(
+                padding: EdgeInsets.only(top: 20, bottom: 28),
+                child: OlaLogo(size: 44),
+              ),
+              destinations: [
+                for (final d in destinos)
+                  NavigationRailDestination(
+                    icon: Icon(d.$1),
+                    selectedIcon: Icon(d.$2),
+                    label: Text(d.$3),
+                  ),
+              ],
+            ),
+            Expanded(child: cuerpo),
+          ],
+        ),
       );
     }
     return Scaffold(
@@ -76,7 +94,12 @@ class _ShellState extends State<Shell> {
         selectedIndex: _i == 5 ? 0 : _i,
         onDestinationSelected: (v) => setState(() => _i = v),
         destinations: [
-          for (final d in destinos.take(5)) NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
+          for (final d in destinos.take(5))
+            NavigationDestination(
+              icon: Icon(d.$1),
+              selectedIcon: Icon(d.$2),
+              label: d.$3,
+            ),
         ],
       ),
     );

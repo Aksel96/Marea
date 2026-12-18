@@ -15,11 +15,16 @@ import '../widgets/foto_producto.dart';
 import 'producto_detalle.dart';
 
 /// Abre el formulario para dar de alta ([existente] nulo) o editar un producto.
-Future<Producto?> abrirEditorProducto(BuildContext context, {Producto? existente, String? codigo}) =>
-    Navigator.of(context).push<Producto>(MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (_) => EditorProducto(existente: existente, codigoInicial: codigo),
-    ));
+Future<Producto?> abrirEditorProducto(
+  BuildContext context, {
+  Producto? existente,
+  String? codigo,
+}) => Navigator.of(context).push<Producto>(
+  MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => EditorProducto(existente: existente, codigoInicial: codigo),
+  ),
+);
 
 class EditorProducto extends StatefulWidget {
   const EditorProducto({super.key, this.existente, this.codigoInicial});
@@ -33,11 +38,15 @@ class _EditorProductoState extends State<EditorProducto> {
   Producto? get _e => widget.existente;
 
   late final _nombre = TextEditingController(text: _e?.nombre ?? '');
-  late final _codigo = TextEditingController(text: _e?.codigo ?? widget.codigoInicial ?? '');
+  late final _codigo = TextEditingController(
+    text: _e?.codigo ?? widget.codigoInicial ?? '',
+  );
   late final _categoria = TextEditingController(text: _e?.categoria ?? '');
   late final _talla = TextEditingController(text: _e?.talla ?? '');
   late final _color = TextEditingController(text: _e?.color ?? '');
-  late final _precio = TextEditingController(text: _e == null ? '' : montoEditable(_e!.precioVenta));
+  late final _precio = TextEditingController(
+    text: _e == null ? '' : montoEditable(_e!.precioVenta),
+  );
   late final _notas = TextEditingController(text: _e?.notas ?? '');
   // Sólo para altas (primera compra):
   final _cantidad = TextEditingController(text: '1');
@@ -57,7 +66,16 @@ class _EditorProductoState extends State<EditorProducto> {
   @override
   void dispose() {
     for (final c in [
-      _nombre, _codigo, _categoria, _talla, _color, _precio, _notas, _cantidad, _costo, _proveedor
+      _nombre,
+      _codigo,
+      _categoria,
+      _talla,
+      _color,
+      _precio,
+      _notas,
+      _cantidad,
+      _costo,
+      _proveedor,
     ]) {
       c.dispose();
     }
@@ -74,9 +92,14 @@ class _EditorProductoState extends State<EditorProducto> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Ese código ya existe'),
-          content: Text('Está en “${otro.nombre}”. ¿Quieres abrir ese producto?'),
+          content: Text(
+            'Está en “${otro.nombre}”. ¿Quieres abrir ese producto?',
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No, seguir aquí')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('No, seguir aquí'),
+            ),
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
               onPressed: () => Navigator.pop(ctx, true),
@@ -109,14 +132,22 @@ class _EditorProductoState extends State<EditorProducto> {
     final cantidad = int.tryParse(_cantidad.text.trim()) ?? 0;
     final costo = leerMonto(_costo.text);
     setState(() {
-      _errNombre = _nombre.text.trim().isEmpty ? 'Escribe qué producto es' : null;
-      _errPrecio = precio == null || precio < 0 ? 'Escribe el precio de venta' : null;
+      _errNombre = _nombre.text.trim().isEmpty
+          ? 'Escribe qué producto es'
+          : null;
+      _errPrecio = precio == null || precio < 0
+          ? 'Escribe el precio de venta'
+          : null;
       if (_e == null) {
         _errCantidad = cantidad < 0 ? 'Revisa la cantidad' : null;
-        _errCosto = cantidad > 0 && (costo == null || costo < 0) ? 'Escribe cuánto te costó' : null;
+        _errCosto = cantidad > 0 && (costo == null || costo < 0)
+            ? 'Escribe cuánto te costó'
+            : null;
       }
     });
-    if ([_errNombre, _errPrecio, _errCantidad, _errCosto].any((e) => e != null)) return;
+    if ([_errNombre, _errPrecio, _errCantidad, _errCosto].any((e) => e != null)) {
+      return;
+    }
     setState(() => _guardando = true);
     final inv = context.read<InventarioStore>();
     final destino = _destino ?? _destinoInicial(context);
@@ -135,33 +166,45 @@ class _EditorProductoState extends State<EditorProducto> {
         fechaCompra: _fecha,
         proveedor: _proveedor.text,
         foto: _fotoNueva,
-        destino: cantidad > 0 && (costo ?? 0) > 0 ? destino : DestinoCompra.ninguno,
+        destino: cantidad > 0 && (costo ?? 0) > 0
+            ? destino
+            : DestinoCompra.ninguno,
         metodoPago: _metodo ?? '',
       );
     } else {
       p = _e!;
-      await inv.actualizar(p,
-          nombre: _nombre.text,
-          codigo: _codigo.text,
-          categoria: _categoria.text,
-          talla: _talla.text,
-          color: _color.text,
-          precioVenta: precio!,
-          notas: _notas.text,
-          fotoNueva: _fotoNueva,
-          quitarFoto: _quitarFoto);
+      await inv.actualizar(
+        p,
+        nombre: _nombre.text,
+        codigo: _codigo.text,
+        categoria: _categoria.text,
+        talla: _talla.text,
+        color: _color.text,
+        precioVenta: precio!,
+        notas: _notas.text,
+        fotoNueva: _fotoNueva,
+        quitarFoto: _quitarFoto,
+      );
     }
     if (!mounted) return;
     Navigator.of(context).pop(p);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(inv.fotoFallo
-          ? 'Producto guardado, pero la foto no cupo en este dispositivo'
-          : _e == null ? '“${p.nombre}” agregado al inventario' : 'Cambios guardados')),
+      SnackBar(
+        content: Text(
+          inv.fotoFallo
+              ? 'Producto guardado, pero la foto no cupo en este dispositivo'
+              : _e == null
+              ? '“${p.nombre}” agregado al inventario'
+              : 'Cambios guardados',
+        ),
+      ),
     );
   }
 
   DestinoCompra _destinoInicial(BuildContext context) =>
-      context.read<SurtirStore>().actual != null ? DestinoCompra.surtido : DestinoCompra.gasto;
+      context.read<SurtirStore>().actual != null
+      ? DestinoCompra.surtido
+      : DestinoCompra.gasto;
 
   @override
   Widget build(BuildContext context) {
@@ -180,47 +223,63 @@ class _EditorProductoState extends State<EditorProducto> {
       appBar: AppBar(
         title: Text(_e == null ? 'Agregar producto' : 'Editar producto'),
         leading: IconButton(
-            tooltip: 'Cerrar', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+          tooltip: 'Cerrar',
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.close_rounded),
+        ),
       ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620),
           child: ListView(
-            padding: EdgeInsets.fromLTRB(ancho < 600 ? 16 : 24, 8, ancho < 600 ? 16 : 24, 24),
+            padding: EdgeInsets.fromLTRB(
+              ancho < 600 ? 16 : 24,
+              8,
+              ancho < 600 ? 16 : 24,
+              24,
+            ),
             children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _CajaFoto(
-                  existente: _e,
-                  nueva: _fotoNueva,
-                  quitada: _quitarFoto,
-                  onTap: _foto,
-                  onQuitar: (_fotoNueva != null || (_e?.tieneFoto ?? false) && !_quitarFoto)
-                      ? () => setState(() {
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _CajaFoto(
+                    existente: _e,
+                    nueva: _fotoNueva,
+                    quitada: _quitarFoto,
+                    onTap: _foto,
+                    onQuitar:
+                        (_fotoNueva != null ||
+                            (_e?.tieneFoto ?? false) && !_quitarFoto)
+                        ? () => setState(() {
                             _fotoNueva = null;
                             _quitarFoto = _e?.tieneFoto ?? false;
                           })
-                      : null,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    TextField(
-                      key: const Key('codigo-producto'),
-                      controller: _codigo,
-                      decoration: const InputDecoration(
-                        labelText: 'Código de barras',
-                        hintText: 'Escanéalo o escríbelo',
-                      ),
+                        : null,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          key: const Key('codigo-producto'),
+                          controller: _codigo,
+                          decoration: const InputDecoration(
+                            labelText: 'Código de barras',
+                            hintText: 'Escanéalo o escríbelo',
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: _escanear,
+                          icon: const Icon(Icons.qr_code_scanner_rounded),
+                          label: const Text('Escanear'),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: _escanear,
-                      icon: const Icon(Icons.qr_code_scanner_rounded),
-                      label: const Text('Escanear'),
-                    ),
-                  ]),
-                ),
-              ]),
+                  ),
+                ],
+              ),
               const SizedBox(height: 16),
               TextField(
                 key: const Key('nombre-producto'),
@@ -240,56 +299,87 @@ class _EditorProductoState extends State<EditorProducto> {
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
-                    labelText: 'Tipo (opcional)', hintText: 'Ej. Blusas, pantalones, accesorios'),
+                  labelText: 'Tipo (opcional)',
+                  hintText: 'Ej. Blusas, pantalones, accesorios',
+                ),
               ),
               if (cats.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Wrap(spacing: 8, runSpacing: 6, children: [
-                  for (final c in cats)
-                    ChoiceChip(
-                      label: Text(c),
-                      selected: _categoria.text.trim() == c,
-                      showCheckmark: false,
-                      labelStyle: TextStyle(color: _categoria.text.trim() == c ? Colors.white : Marea.tinta),
-                      onSelected: (_) => setState(() => _categoria.text = c),
-                    ),
-                ]),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final c in cats)
+                      ChoiceChip(
+                        label: Text(c),
+                        selected: _categoria.text.trim() == c,
+                        showCheckmark: false,
+                        labelStyle: TextStyle(
+                          color: _categoria.text.trim() == c
+                              ? Colors.white
+                              : Marea.tinta,
+                        ),
+                        onSelected: (_) => setState(() => _categoria.text = c),
+                      ),
+                  ],
+                ),
               ],
               const SizedBox(height: 12),
-              Row(children: [
-                Expanded(
-                  child: TextField(
-                    controller: _talla,
-                    onChanged: (_) => setState(() {}),
-                    textCapitalization: TextCapitalization.characters,
-                    decoration: const InputDecoration(labelText: 'Talla'),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _talla,
+                      onChanged: (_) => setState(() {}),
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: const InputDecoration(labelText: 'Talla'),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    controller: _color,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(labelText: 'Color'),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: _color,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(labelText: 'Color'),
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
               const SizedBox(height: 8),
-              Wrap(spacing: 8, children: [
-                for (final t in _tallasRapidas)
-                  ActionChip(label: Text(t), onPressed: () => setState(() => _talla.text = t)),
-              ]),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final t in _tallasRapidas)
+                    ActionChip(
+                      label: Text(t),
+                      onPressed: () => setState(() => _talla.text = t),
+                    ),
+                ],
+              ),
               const SizedBox(height: 20),
-              const TituloSeccion('¿En cuánto lo ofreces?', subtitulo: 'Precio de venta al cliente'),
+              const TituloSeccion(
+                '¿En cuánto lo ofreces?',
+                subtitulo: 'Precio de venta al cliente',
+              ),
               TextField(
                 key: const Key('precio-producto'),
                 controller: _precio,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                ],
                 onChanged: (_) => setState(() => _errPrecio = null),
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 20,
+                ),
                 decoration: InputDecoration(
-                    prefixText: r'$ ', labelText: 'Precio ofertado', errorText: _errPrecio),
+                  prefixText: r'$ ',
+                  labelText: 'Precio ofertado',
+                  errorText: _errPrecio,
+                ),
               ),
               if (precio > 0 && costoRef > 0) ...[
                 const SizedBox(height: 10),
@@ -297,34 +387,54 @@ class _EditorProductoState extends State<EditorProducto> {
               ],
               if (_e == null) ...[
                 const SizedBox(height: 22),
-                const TituloSeccion('¿Cuándo y a cuánto lo compraste?',
-                    subtitulo: 'Así sabes tu costo y tu ganancia por pieza'),
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(
-                    child: TextField(
-                      key: const Key('cantidad-producto'),
-                      controller: _cantidad,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      onChanged: (_) => setState(() => _errCantidad = null),
-                      decoration: InputDecoration(labelText: 'Piezas', errorText: _errCantidad),
+                const TituloSeccion(
+                  '¿Cuándo y a cuánto lo compraste?',
+                  subtitulo: 'Así sabes tu costo y tu ganancia por pieza',
+                ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const Key('cantidad-producto'),
+                        controller: _cantidad,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        onChanged: (_) => setState(() => _errCantidad = null),
+                        decoration: InputDecoration(
+                          labelText: 'Piezas',
+                          errorText: _errCantidad,
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      key: const Key('costo-producto'),
-                      controller: _costo,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-                      onChanged: (_) => setState(() => _errCosto = null),
-                      decoration: InputDecoration(
-                          prefixText: r'$ ', labelText: 'Costo c/u', errorText: _errCosto),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextField(
+                        key: const Key('costo-producto'),
+                        controller: _costo,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                        ],
+                        onChanged: (_) => setState(() => _errCosto = null),
+                        decoration: InputDecoration(
+                          prefixText: r'$ ',
+                          labelText: 'Costo c/u',
+                          errorText: _errCosto,
+                        ),
+                      ),
                     ),
-                  ),
-                ]),
+                  ],
+                ),
                 const SizedBox(height: 12),
-                _SelectorFecha(fecha: _fecha, onCambio: (d) => setState(() => _fecha = d)),
+                _SelectorFecha(
+                  fecha: _fecha,
+                  onCambio: (d) => setState(() => _fecha = d),
+                ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _proveedor,
@@ -343,23 +453,32 @@ class _EditorProductoState extends State<EditorProducto> {
                 ),
                 if (destino == DestinoCompra.gasto) ...[
                   const SizedBox(height: 10),
-                  Wrap(spacing: 8, runSpacing: 6, children: [
-                    for (final m in metodos)
-                      ChoiceChip(
-                        label: Text(m),
-                        selected: _metodo == m,
-                        showCheckmark: false,
-                        labelStyle: TextStyle(color: _metodo == m ? Colors.white : Marea.tinta),
-                        onSelected: (s) => setState(() => _metodo = s ? m : null),
-                      ),
-                  ]),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final m in metodos)
+                        ChoiceChip(
+                          label: Text(m),
+                          selected: _metodo == m,
+                          showCheckmark: false,
+                          labelStyle: TextStyle(
+                            color: _metodo == m ? Colors.white : Marea.tinta,
+                          ),
+                          onSelected: (s) =>
+                              setState(() => _metodo = s ? m : null),
+                        ),
+                    ],
+                  ),
                 ],
               ],
               const SizedBox(height: 16),
               TextField(
                 controller: _notas,
                 maxLines: 2,
-                decoration: const InputDecoration(labelText: 'Notas (opcional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Notas (opcional)',
+                ),
               ),
             ],
           ),
@@ -373,7 +492,9 @@ class _EditorProductoState extends State<EditorProducto> {
             style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
             onPressed: _guardando ? null : _guardar,
             icon: const Icon(Icons.check_rounded),
-            label: Text(_e == null ? 'Agregar al inventario' : 'Guardar cambios'),
+            label: Text(
+              _e == null ? 'Agregar al inventario' : 'Guardar cambios',
+            ),
           ),
         ),
       ),
@@ -382,8 +503,13 @@ class _EditorProductoState extends State<EditorProducto> {
 }
 
 class _CajaFoto extends StatelessWidget {
-  const _CajaFoto(
-      {required this.existente, required this.nueva, required this.quitada, required this.onTap, this.onQuitar});
+  const _CajaFoto({
+    required this.existente,
+    required this.nueva,
+    required this.quitada,
+    required this.onTap,
+    this.onQuitar,
+  });
   final Producto? existente;
   final Uint8List? nueva;
   final bool quitada;
@@ -408,22 +534,31 @@ class _CajaFoto extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: Marea.linea, width: 1.4),
         ),
-        child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.add_a_photo_rounded, color: Marea.profundo, size: 30),
-          SizedBox(height: 8),
-          Text('Tomar foto', style: TextStyle(fontWeight: FontWeight.w600, color: Marea.profundo)),
-        ]),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add_a_photo_rounded, color: Marea.marca, size: 30),
+            SizedBox(height: 8),
+            Text(
+              'Tomar foto',
+              style: TextStyle(fontWeight: FontWeight.w600, color: Marea.marca),
+            ),
+          ],
+        ),
       );
     }
-    return Column(children: [
-      InkWell(
-        key: const Key('foto-producto'),
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: contenido,
-      ),
-      if (onQuitar != null) TextButton(onPressed: onQuitar, child: const Text('Quitar foto')),
-    ]);
+    return Column(
+      children: [
+        InkWell(
+          key: const Key('foto-producto'),
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: contenido,
+        ),
+        if (onQuitar != null)
+          TextButton(onPressed: onQuitar, child: const Text('Quitar foto')),
+      ],
+    );
   }
 }
 
@@ -441,19 +576,27 @@ class _Margen extends StatelessWidget {
         color: ok ? Marea.ingresoSuave : Marea.gastoSuave,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Row(children: [
-        Icon(ok ? Icons.trending_up_rounded : Icons.trending_down_rounded,
-            color: ok ? Marea.ingreso : Marea.gasto, size: 20),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            ok
-                ? 'Ganas ${dinero(g)} por pieza (${pct.toStringAsFixed(0)} % del precio)'
-                : 'Pierdes ${dinero(-g)} por pieza: el costo es mayor al precio',
-            style: TextStyle(color: ok ? Marea.ingreso : Marea.gasto, fontWeight: FontWeight.w700),
+      child: Row(
+        children: [
+          Icon(
+            ok ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+            color: ok ? Marea.ingreso : Marea.gasto,
+            size: 20,
           ),
-        ),
-      ]),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              ok
+                  ? 'Ganas ${dinero(g)} por pieza (${pct.toStringAsFixed(0)} % del precio)'
+                  : 'Pierdes ${dinero(-g)} por pieza: el costo es mayor al precio',
+              style: TextStyle(
+                color: ok ? Marea.ingreso : Marea.gasto,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -464,23 +607,28 @@ class _SelectorFecha extends StatelessWidget {
   final ValueChanged<DateTime> onCambio;
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () async {
-          final d = await showDatePicker(
-            context: context,
-            initialDate: fecha,
-            firstDate: DateTime(2020),
-            lastDate: DateTime.now(),
-            locale: const Locale('es', 'MX'),
-          );
-          if (d != null) onCambio(d);
-        },
-        child: InputDecorator(
-          decoration: const InputDecoration(
-              labelText: 'Fecha de compra', prefixIcon: Icon(Icons.calendar_month_rounded)),
-          child: Text(fechaLarga(fecha), style: const TextStyle(fontWeight: FontWeight.w600)),
-        ),
+    borderRadius: BorderRadius.circular(14),
+    onTap: () async {
+      final d = await showDatePicker(
+        context: context,
+        initialDate: fecha,
+        firstDate: DateTime(2020),
+        lastDate: DateTime.now(),
+        locale: const Locale('es', 'MX'),
       );
+      if (d != null) onCambio(d);
+    },
+    child: InputDecorator(
+      decoration: const InputDecoration(
+        labelText: 'Fecha de compra',
+        prefixIcon: Icon(Icons.calendar_month_rounded),
+      ),
+      child: Text(
+        fechaLarga(fecha),
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    ),
+  );
 }
 
 /// Elige si la compra va a gastos, al surtido en curso o sólo al inventario.
@@ -498,24 +646,49 @@ class SelectorDestino extends StatelessWidget {
   final ValueChanged<DestinoCompra> onCambio;
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('¿Dónde anoto ${total > 0 ? 'los ${dinero(total)}' : 'lo que pagaste'}?',
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 6, children: [
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        '¿Dónde anoto ${total > 0 ? 'los ${dinero(total)}' : 'lo que pagaste'}?',
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
+      ),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: [
           for (final (d, t, i) in [
-            if (surtidoActivo) (DestinoCompra.surtido, 'Surtido en curso', Icons.shopping_cart_rounded),
-            (DestinoCompra.gasto, 'Gasto en Movimientos', Icons.receipt_long_rounded),
+            if (surtidoActivo)
+              (
+                DestinoCompra.surtido,
+                'Surtido en curso',
+                Icons.shopping_cart_rounded,
+              ),
+            (
+              DestinoCompra.gasto,
+              'Gasto en Movimientos',
+              Icons.receipt_long_rounded,
+            ),
             (DestinoCompra.ninguno, 'Ya lo anoté', Icons.check_rounded),
           ])
             ChoiceChip(
-              avatar: Icon(i, size: 18, color: destino == d ? Colors.white : Marea.profundo),
+              avatar: Icon(
+                i,
+                size: 18,
+                color: destino == d ? Colors.white : Marea.marca,
+              ),
               label: Text(t),
               selected: destino == d,
               showCheckmark: false,
-              labelStyle: TextStyle(color: destino == d ? Colors.white : Marea.tinta, fontWeight: FontWeight.w600),
+              labelStyle: TextStyle(
+                color: destino == d ? Colors.white : Marea.tinta,
+                fontWeight: FontWeight.w600,
+              ),
               onSelected: (_) => onCambio(d),
             ),
-        ]),
-      ]);
+        ],
+      ),
+    ],
+  );
 }

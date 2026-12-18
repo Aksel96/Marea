@@ -10,7 +10,12 @@ import '../theme.dart';
 
 /// Miniatura de la foto de un producto (o un ícono si no tiene).
 class FotoProducto extends StatelessWidget {
-  const FotoProducto({super.key, required this.p, this.size = 56, this.radio = 14});
+  const FotoProducto({
+    super.key,
+    required this.p,
+    this.size = 56,
+    this.radio = 14,
+  });
   final Producto p;
   final double size;
   final double radio;
@@ -19,16 +24,29 @@ class FotoProducto extends StatelessWidget {
   Widget build(BuildContext context) {
     final inv = context.read<InventarioStore>();
     Widget vacio() => Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(color: Marea.bruma, borderRadius: BorderRadius.circular(radio)),
-          child: Icon(Icons.checkroom_rounded, color: Marea.profundo, size: size * .45),
-        );
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: Marea.bruma,
+        borderRadius: BorderRadius.circular(radio),
+      ),
+      child: Icon(
+        Icons.checkroom_rounded,
+        color: Marea.marca,
+        size: size * .45,
+      ),
+    );
     if (!p.tieneFoto) return vacio();
     Widget imagen(Uint8List b) => ClipRRect(
-          borderRadius: BorderRadius.circular(radio),
-          child: Image.memory(b, width: size, height: size, fit: BoxFit.cover, gaplessPlayback: true),
-        );
+      borderRadius: BorderRadius.circular(radio),
+      child: Image.memory(
+        b,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+      ),
+    );
     final enCache = inv.fotoEnCache(p.id);
     if (enCache != null) return imagen(enCache);
     return FutureBuilder<Uint8List?>(
@@ -44,32 +62,46 @@ Future<Uint8List?> tomarFoto(BuildContext context, {double lado = 700}) async {
   final origen = await showModalBottomSheet<ImageSource>(
     context: context,
     backgroundColor: Marea.espuma,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
     builder: (ctx) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const SizedBox(height: 8),
-        ListTile(
-          leading: const Icon(Icons.photo_camera_rounded, color: Marea.profundo),
-          title: const Text('Tomar foto'),
-          onTap: () => Navigator.pop(ctx, ImageSource.camera),
-        ),
-        ListTile(
-          leading: const Icon(Icons.photo_library_rounded, color: Marea.profundo),
-          title: const Text('Elegir de la galería'),
-          onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-        ),
-        const SizedBox(height: 8),
-      ]),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 8),
+          ListTile(
+            leading: Icon(Icons.photo_camera_rounded, color: Marea.marca),
+            title: const Text('Tomar foto'),
+            onTap: () => Navigator.pop(ctx, ImageSource.camera),
+          ),
+          ListTile(
+            leading: Icon(Icons.photo_library_rounded, color: Marea.marca),
+            title: const Text('Elegir de la galería'),
+            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
     ),
   );
   if (origen == null) return null;
   try {
-    final x = await ImagePicker().pickImage(source: origen, maxWidth: lado, maxHeight: lado, imageQuality: 65);
+    final x = await ImagePicker().pickImage(
+      source: origen,
+      maxWidth: lado,
+      maxHeight: lado,
+      imageQuality: 65,
+    );
     return x == null ? null : await x.readAsBytes();
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo abrir la cámara. Revisa los permisos de la app.')),
+        const SnackBar(
+          content: Text(
+            'No se pudo abrir la cámara. Revisa los permisos de la app.',
+          ),
+        ),
       );
     }
     return null;

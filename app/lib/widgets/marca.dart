@@ -4,15 +4,17 @@ import '../theme.dart';
 
 /// Símbolo de ola de MARÉA.
 class OlaLogo extends StatelessWidget {
-  const OlaLogo({super.key, this.size = 40, this.fondo = Marea.profundo, this.ola = Marea.espuma});
+  const OlaLogo({super.key, this.size = 40, this.fondo, this.ola});
   final double size;
-  final Color fondo, ola;
+  final Color? fondo, ola;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-        dimension: size,
-        child: CustomPaint(painter: _OlaPainter(fondo, ola)),
-      );
+    dimension: size,
+    child: CustomPaint(
+      painter: _OlaPainter(fondo ?? Marea.profundo, ola ?? Marea.claro),
+    ),
+  );
 }
 
 class _OlaPainter extends CustomPainter {
@@ -21,7 +23,10 @@ class _OlaPainter extends CustomPainter {
 
   @override
   void paint(Canvas c, Size s) {
-    final r = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(s.width * .3));
+    final r = RRect.fromRectAndRadius(
+      Offset.zero & s,
+      Radius.circular(s.width * .3),
+    );
     c.drawRRect(r, Paint()..color = fondo);
     final p = Paint()
       ..color = ola
@@ -31,8 +36,22 @@ class _OlaPainter extends CustomPainter {
     for (var k = 0; k < 2; k++) {
       final y = s.height * (.44 + k * .2);
       final path = Path()..moveTo(s.width * .2, y);
-      path.cubicTo(s.width * .35, y - s.height * .17, s.width * .45, y + s.height * .17, s.width * .6, y);
-      path.cubicTo(s.width * .68, y - s.height * .09, s.width * .74, y - s.height * .06, s.width * .8, y);
+      path.cubicTo(
+        s.width * .35,
+        y - s.height * .17,
+        s.width * .45,
+        y + s.height * .17,
+        s.width * .6,
+        y,
+      );
+      path.cubicTo(
+        s.width * .68,
+        y - s.height * .09,
+        s.width * .74,
+        y - s.height * .06,
+        s.width * .8,
+        y,
+      );
       c.drawPath(path, p..color = k == 0 ? ola : ola.withValues(alpha: .55));
     }
   }
@@ -47,13 +66,26 @@ class Marca extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) {
-    final color = claro ? Marea.espuma : Marea.profundo;
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      OlaLogo(size: size, fondo: claro ? Marea.espuma : Marea.profundo, ola: claro ? Marea.profundo : Marea.espuma),
-      const SizedBox(width: 10),
-      Text('MARÉA',
+    final color = claro ? Marea.espuma : Marea.marca;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        OlaLogo(
+          size: size,
+          fondo: claro ? Marea.espuma : Marea.profundo,
+          ola: claro ? Marea.profundo : Marea.espuma,
+        ),
+        const SizedBox(width: 10),
+        Text(
+          'MARÉA',
           style: TextStyle(
-              fontSize: size * .58, fontWeight: FontWeight.w800, letterSpacing: 3, color: color)),
-    ]);
+            fontSize: size * .58,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 3,
+            color: color,
+          ),
+        ),
+      ],
+    );
   }
 }
